@@ -137,7 +137,10 @@ def compare_pins(tools: list[ToolInfo], pinned: dict[str, str]) -> list[Finding]
                         f"Tool '{tool.name}' hash changed: "
                         f"old={hash_prefix(old_hash)}, new={hash_prefix(new_hash)}"
                     ),
-                    fix="Review the tool metadata change and re-authorize or restore the pinned tool.",
+                    fix=(
+                        "Review the tool metadata change and re-authorize "
+                        "or restore the pinned tool."
+                    ),
                 )
             )
 

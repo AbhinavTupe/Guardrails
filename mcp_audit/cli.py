@@ -14,8 +14,8 @@ from mcp_audit.pinning import (
     BaselineError,
     compare_pins,
     load_baseline,
-    save_baseline as write_baseline,
 )
+from mcp_audit.pinning import save_baseline as write_baseline
 from mcp_audit.probes import run_probes
 from mcp_audit.report.html import render_html
 from mcp_audit.rules import load_all_rules, run_rules
@@ -27,6 +27,8 @@ PROBE_WARNING = (
     "Probes make harmless test calls to the target. Use only on servers you trust to run locally."
 )
 HTML_OPTION = typer.Option(None, "--html")
+SAVE_BASELINE_OPTION = typer.Option(None, "--save-baseline")
+BASELINE_OPTION = typer.Option(None, "--baseline")
 
 
 @app.callback()
@@ -93,8 +95,8 @@ def scan(
     probe: bool = typer.Option(False, "--probe"),
     html: Path | None = HTML_OPTION,
     fail_on: str = typer.Option("high", "--fail-on"),
-    save_baseline_path: Path | None = typer.Option(None, "--save-baseline"),
-    baseline_path: Path | None = typer.Option(None, "--baseline"),
+    save_baseline_path: Path | None = SAVE_BASELINE_OPTION,
+    baseline_path: Path | None = BASELINE_OPTION,
 ) -> None:
     """Scan an MCP server launched by COMMAND."""
     try:
