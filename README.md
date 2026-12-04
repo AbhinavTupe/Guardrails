@@ -14,6 +14,19 @@ mcp-audit scan --html report.html "python testbed/vuln_shell.py"
 
 Open `report.html` to view the HTML report.
 
+### Runtime policy proxy
+
+The stdio proxy can restrict tool calls while forwarding MCP messages to a local server:
+
+```sh
+mcp-audit proxy --policy policy.json --audit-log audit.jsonl -- "python testbed/vuln_shell.py"
+```
+
+The policy requires `deny_tools` and optionally accepts `allow_tools` (when set, only listed
+tools pass) and `block_severity` (`INFO`, `LOW`, `MEDIUM`, `HIGH`, or `CRITICAL`). Tools blocked
+by policy are omitted from `tools/list`. Audit entries include tool names, decisions, argument
+names, and a SHA-256 digest of arguments; argument values and tool outputs are not logged.
+
 ## 2. What it checks
 
 | ID | Name | What it flags |

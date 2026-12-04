@@ -17,6 +17,7 @@ from mcp_audit.pinning import (
 )
 from mcp_audit.pinning import save_baseline as write_baseline
 from mcp_audit.probes import run_probes
+from mcp_audit.proxy import ProxyError, load_policy, run_proxy
 from mcp_audit.report.html import render_html
 from mcp_audit.rules import load_all_rules, run_rules
 from mcp_audit.rules.registry import get_rule_title
@@ -29,6 +30,8 @@ PROBE_WARNING = (
 HTML_OPTION = typer.Option(None, "--html")
 SAVE_BASELINE_OPTION = typer.Option(None, "--save-baseline")
 BASELINE_OPTION = typer.Option(None, "--baseline")
+POLICY_OPTION = typer.Option(..., "--policy")
+AUDIT_LOG_OPTION = typer.Option(..., "--audit-log")
 
 
 @app.callback()
@@ -172,6 +175,22 @@ def scan(
         )
     if any(ranks[finding.severity.name] >= ranks[threshold] for finding in findings):
         raise typer.Exit(code=1)
+
+
+@app.command()
+def proxy(
+    policy_path: Path = POLICY_OPTION,
+    audit_log_path: Path = AUDIT_LOG_OPTION,
+    server_command: str = typer.Argument(..., metavar="SERVER_COMMAND"),
+) -> None:
+    """Enforce a policy while proxying stdio to SERVER_COMMAND."""
+    try:
+        policy = load_policy(policy_path)
+        run_proxy(server_command, policy, audit_log_path)
+    except ProxyError as exc:
+        message = str(exc).replace("\r", " ").replace("\n", " ")
+        typer.echo(f"Error: {message}", err=True)
+        raise typer.Exit(code=2) from exc
 
 
 if __name__ == "__main__":
