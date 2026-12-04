@@ -1,6 +1,7 @@
 """MCP server connection support for mcp-audit."""
 
 import asyncio
+import os
 import shlex
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -36,7 +37,7 @@ async def open_server_session(
         parameters = StdioServerParameters(
             command=parts[0],
             args=parts[1:],
-            env=dict(env) if env is not None else None,
+            env=dict(env) if env is not None else dict(os.environ),
             cwd=cwd,
         )
         async with stdio_client(parameters) as (read_stream, write_stream):

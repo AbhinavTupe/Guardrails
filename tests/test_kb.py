@@ -5,7 +5,7 @@ from typing import cast
 from mcp_audit.kb.retriever import KeywordRetriever
 from mcp_audit.models import Finding, Severity
 from mcp_audit.rules import load_all_rules
-from mcp_audit.rules.registry import RULES
+from mcp_audit.rules.registry import RULES, SERVER_RULES
 
 PATTERNS_PATH = Path(__file__).parents[1] / "mcp_audit" / "kb" / "patterns.json"
 REQUIRED_FIELDS = {
@@ -50,7 +50,9 @@ def test_each_registered_category_has_a_pattern() -> None:
     patterns = cast(list[dict[str, object]], json.loads(PATTERNS_PATH.read_text("utf-8")))
     categories = {pattern["category"] for pattern in patterns}
 
-    assert {rule.category for rule in RULES.values()} <= categories
+    assert {rule.category for rule in RULES.values()} | {
+        rule.category for rule in SERVER_RULES.values()
+    } <= categories
 
 
 def test_cap_001_retrieves_shell_injection_pattern() -> None:
@@ -87,6 +89,22 @@ def test_poi_001_retrieves_instruction_injection_pattern() -> None:
         word in explanation.title.casefold()
         for word in ("injection", "poisoning", "override")
     )
+
+
+def test_tfl_001_retrieves_toxic_flow_pattern() -> None:
+    load_all_rules()
+    retriever = KeywordRetriever()
+
+    explanation = retriever.explain(
+        _finding(
+            "TFL-001",
+            "reader tool read_file; sender tool send_email",
+            "Separate local-data access from outbound tools.",
+        )
+    )
+
+    assert explanation is not None
+    assert "toxic data flow" in explanation.title.casefold()
 
 
 def test_retriever_returns_none_below_minimum_threshold() -> None:
