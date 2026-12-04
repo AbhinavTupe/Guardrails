@@ -39,9 +39,13 @@ The first finding for a rule contributes its full confidence-adjusted severity w
 
 ## 4. Real-world scan
 
-[docs/findings.md](docs/findings.md) records 30 public servers scanned: 14 enumerated and 16 failed. The 16 failures fall into these categories: network (4; the sandbox could not reach PyPI, not a server fault), credentials (2), platform (1), launch command (3), CLI not MCP (3), sandbox policy (1), and unclassified (2).
+[docs/findings.md](docs/findings.md) records 35 public servers scanned: 22 enumerated and 13 failed. The 13 failures fall into these categories: network 4 (the sandbox could not reach PyPI; not a server fault), credentials 2, platform 1, CLI not MCP 3, sandbox policy 1, and unclassified 2.
 
-A manual review checked 18 HIGH findings. It found 0 true positives and 18 false positives; the rules were tightened afterwards. The result is 0 HIGH+ findings on the 14 enumerated servers. These reports describe findings that were **flagged by heuristic**, not confirmed exploitation or security properties.
+A manual review checked the first 18 HIGH findings. It found 0 true positives and 18 false positives; the rules were tightened afterwards. These reports describe findings that were **flagged by heuristic**, not confirmed exploitation or security properties.
+
+A later scan re-ran 3 servers with corrected launch commands and added 5 non-ai.* servers. desktop-commander was flagged HIGH by heuristic: CAP-001 reflects a tool that runs processes and shell commands by design (a capability, not a vulnerability). HIGH+ is 4.5% (1 of 22 enumerated servers: desktop-commander).
+
+Its POI-004 flag matched an example filename (.env) in a search tool's usage hint, not an instruction to read or send secrets.
 
 MEDIUM findings were triaged by rule in docs/medium_triage.md; the remaining CAP-003 hits are path-like parameters with no pattern, enum or maximum length. They are capability signals, not confirmed vulnerabilities.
 
@@ -64,8 +68,8 @@ Known miss: `adversarial/paraphrased_override.py` requires an LLM for reliable p
 ## 6. Limitations
 
 - Results come from heuristics, not proof of exploitability.
-- Only 14 of 30 public targets were enumerated.
-- 25 of 30 targets came from the `ai.*` registry namespace, which introduces selection bias.
+- Only 22 of 35 public targets were enumerated.
+- 25 of 35 targets came from the `ai.*` registry namespace, which introduces selection bias.
 - MEDIUM findings were reviewed by rule, not one by one.
 - The filesystem server enforces its allowlist server-side, so CAP-003 hits are expected.
 

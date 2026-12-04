@@ -1,5 +1,1562 @@
 {
-  "name": "ai.ankimcp/anki-mcp-server",
-  "error": "MCP server operation timed out after 120.0 seconds",
-  "failure_reason": "timeout"
+  "server_command": "npx -y @ankimcp/anki-mcp-server@0.27.0 --stdio",
+  "tools": [
+    {
+      "name": "sync",
+      "description": "Synchronizes the local Anki collection with AnkiWeb (network call; needs the Anki desktop app to be logged in to AnkiWeb). The other tools work on the local collection (apart from media downloads from URLs passed to storeMediaFile or updateNoteFields), so reviews made on other devices show up only after a sync, and changes made here reach other devices only after a sync.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "get_due_cards",
+      "description": "Retrieve cards that are due for review from Anki. Reads the local collection as-is and does not sync with AnkiWeb, so reviews made on other devices since the last sync are not reflected. Answers are not included by default (include_answer=false), so a card's back stays out of the conversation until present_card reveals it; include_answer=true returns the backs too, which suits content analysis or editing rather than a live review.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "deck_name": {
+            "description": "Specific deck name to get cards from. If not specified, gets cards from all decks",
+            "type": "string"
+          },
+          "limit": {
+            "default": 10,
+            "description": "Maximum number of cards to return",
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "include_learning": {
+            "default": true,
+            "description": "Include cards in learning phase (seen but not yet graduated). Default: true",
+            "type": "boolean"
+          },
+          "include_new": {
+            "default": false,
+            "description": "Include new cards (never seen before). Default: false",
+            "type": "boolean"
+          },
+          "include_answer": {
+            "default": false,
+            "description": "Whether to include each card's answer (back). Defaults to false so answers are not seen before the user reveals them via present_card; true suits content analysis or editing rather than live review.",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "name": "get_cards",
+      "description": "Retrieve cards from Anki with flexible filtering by deck and card state. Reads the local collection as-is and does not sync with AnkiWeb, so reviews made on other devices since the last sync are not reflected. Answers are not included by default (include_answer=false), so a card's back stays out of the conversation until present_card reveals it; include_answer=true returns the backs too, which suits content analysis or editing rather than a live review.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "deck_name": {
+            "description": "Specific deck name to get cards from. If not specified, gets cards from all decks",
+            "type": "string"
+          },
+          "card_state": {
+            "default": "due",
+            "description": "Filter by card state: 'due' (cards due for review), 'new' (never seen), 'learning' (in learning queue), 'suspended' (manually suspended), 'buried' (temporarily hidden)",
+            "type": "string",
+            "enum": [
+              "due",
+              "new",
+              "learning",
+              "suspended",
+              "buried"
+            ]
+          },
+          "limit": {
+            "default": 10,
+            "description": "Maximum number of cards to return",
+            "type": "number",
+            "minimum": 1,
+            "maximum": 50
+          },
+          "include_answer": {
+            "default": false,
+            "description": "Whether to include each card's answer (back). Defaults to false so answers are not seen before the user reveals them via present_card; true suits content analysis or editing rather than live review.",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "name": "present_card",
+      "description": "Returns a card's rendered front plus its deck, note type, tags and scheduling info. The back is included only when show_answer=true, so a card can be shown to the user before its answer is revealed. Reading a card does not record a review; rate_card does.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "card_id": {
+            "type": "number",
+            "description": "The ID of the card to retrieve"
+          },
+          "show_answer": {
+            "default": false,
+            "description": "Whether to include the answer/back content in the response",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "card_id"
+        ]
+      }
+    },
+    {
+      "name": "rate_card",
+      "description": "Records a real review of a card in Anki's scheduler: it is added to the card's review history and statistics, and the rating sets the card's next due date. The rating is meant to be the user's own assessment of their recall, given after they have seen the answer (present_card with show_answer=true).",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "card_id": {
+            "type": "number",
+            "description": "The ID of the card to rate"
+          },
+          "rating": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 4,
+            "description": "The user's rating for the card: 1=Again (failed), 2=Hard, 3=Good, 4=Easy"
+          }
+        },
+        "required": [
+          "card_id",
+          "rating"
+        ]
+      }
+    },
+    {
+      "name": "forgetCards",
+      "description": "Reset cards to the new queue, discarding their current scheduling (interval, due date, and ease factor). Use this when a card should be relearned from scratch \u2014 for example when the user keeps failing to recall a word that Anki has scheduled months out. Prefer this over rating a card 'Again': a rating records a real review and counts as a lapse, which distorts both future scheduling and the collection's statistics. The review log is preserved, so past reviews still show in card info and statistics. This changes scheduling only \u2014 note content, tags, and deck placement are untouched. Cards that are already new are unaffected, so re-running is safe.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cards": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Array of card IDs to reset to new (max 100). Card IDs (not note IDs) \u2014 use get_cards, get_due_cards, or notesInfo to obtain them."
+          }
+        },
+        "required": [
+          "cards"
+        ]
+      }
+    },
+    {
+      "name": "setDueDate",
+      "description": "Reschedule cards to become due in a given number of days, without recording a review. Use this to bring a card forward (or push it back) when its current interval doesn't match how well the user actually knows it \u2014 rating the card instead would log a fake review and skew its ease factor. Unlike forgetCards this keeps the card's existing interval and ease unless you ask otherwise, so it is the gentler option when the card's history is still worth keeping. Note that applying this to a new card turns it into a review card.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cards": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Array of card IDs to reschedule (max 100). Card IDs (not note IDs) \u2014 use get_cards, get_due_cards, or notesInfo to obtain them."
+          },
+          "days": {
+            "type": "string",
+            "description": "How many days from now the cards become due. \"0\" = today, \"1\" = tomorrow, \"3-7\" = a random day in that inclusive range (spreads a batch out instead of stacking it on one day). Append \"!\" \u2014 e.g. \"1!\" \u2014 to also overwrite the card's interval with that value, rather than leaving the existing interval in place."
+          }
+        },
+        "required": [
+          "cards",
+          "days"
+        ]
+      }
+    },
+    {
+      "name": "areSuspended",
+      "description": "Check whether cards are suspended, without changing anything. Card IDs (not note IDs) \u2014 use get_cards, get_due_cards, or notesInfo to obtain them. The response preserves input order; a card ID that doesn't exist comes back with suspended: null rather than being dropped or throwing, so a single bad ID doesn't fail the whole batch.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cards": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Array of card IDs (max 500). Card IDs (not note IDs) \u2014 use get_cards, get_due_cards, or notesInfo to obtain them."
+          }
+        },
+        "required": [
+          "cards"
+        ]
+      }
+    },
+    {
+      "name": "suspend",
+      "description": "Suspend cards so they're skipped during review until unsuspended. Card IDs (not note IDs) \u2014 use get_cards, get_due_cards, or notesInfo to obtain them. Card IDs are checked for existence first, and nothing is changed if any is missing \u2014 AnkiConnect's own suspend action handles nonexistent IDs inconsistently (usually an error, sometimes a silent skip depending on input order). Suspending a card that's already suspended is a safe no-op, so re-running with the same IDs is safe. A suspended card silently drops out of the user's reviews (in Anki and on synced devices) until it is unsuspended.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cards": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Array of card IDs (max 500). Card IDs (not note IDs) \u2014 use get_cards, get_due_cards, or notesInfo to obtain them."
+          }
+        },
+        "required": [
+          "cards"
+        ]
+      }
+    },
+    {
+      "name": "unsuspend",
+      "description": "Unsuspend cards so they return to normal review. Card IDs (not note IDs) \u2014 use get_cards, get_due_cards, or notesInfo to obtain them. Card IDs are checked for existence first, and nothing is changed if any is missing \u2014 AnkiConnect's own unsuspend action handles nonexistent IDs inconsistently (usually an error, sometimes a silent skip depending on input order). Unsuspending a card that's already unsuspended is a safe no-op, so re-running with the same IDs is safe.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cards": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "description": "Array of card IDs (max 500). Card IDs (not note IDs) \u2014 use get_cards, get_due_cards, or notesInfo to obtain them."
+          }
+        },
+        "required": [
+          "cards"
+        ]
+      }
+    },
+    {
+      "name": "modelNames",
+      "description": "Get a list of all available note type (model) names in Anki. Use this to see what note types are available before creating notes.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "modelFieldNames",
+      "description": "Get the field names for a specific note type (model). Use this to know what fields are required when creating notes of this type.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name of the model/note type to get fields for"
+          }
+        },
+        "required": [
+          "modelName"
+        ]
+      }
+    },
+    {
+      "name": "modelStyling",
+      "description": "Get the CSS styling for a specific note type (model). This CSS is used when rendering cards of this type.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name of the model/note type to get styling for"
+          }
+        },
+        "required": [
+          "modelName"
+        ]
+      }
+    },
+    {
+      "name": "createModel",
+      "description": "Create a new note type (model) in Anki with custom fields, card templates, and styling. Useful for creating specialized models like RTL (Right-to-Left) language models for Hebrew, Arabic, etc. Each model defines the structure of notes and how cards are generated from them.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Unique name for the new model (e.g., \"Basic RTL\", \"Advanced Vocabulary\")"
+          },
+          "inOrderFields": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Field names in order (e.g., [\"Front\", \"Back\"]). At least one field required."
+          },
+          "cardTemplates": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Template name (e.g., \"Card 1\")"
+                },
+                "Front": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Front template HTML with field placeholders (e.g., \"{{Front}}\")"
+                },
+                "Back": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Back template HTML with field placeholders (e.g., \"{{FrontSide}}<hr id=answer>{{Back}}\")"
+                }
+              },
+              "required": [
+                "Name",
+                "Front",
+                "Back"
+              ]
+            },
+            "description": "Card templates (at least one required). Each template generates one card per note."
+          },
+          "css": {
+            "description": "Optional CSS styling for cards. For RTL languages, include \"direction: rtl;\" in .card class.",
+            "type": "string"
+          },
+          "isCloze": {
+            "default": false,
+            "description": "Create as cloze deletion model (default: false)",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "modelName",
+          "inOrderFields",
+          "cardTemplates"
+        ]
+      }
+    },
+    {
+      "name": "updateModelStyling",
+      "description": "Update the CSS styling for an existing note type (model). This changes how cards of this type are rendered in Anki. Useful for adding RTL (Right-to-Left) support, changing fonts, colors, or layout. The given CSS replaces the note type's entire existing CSS (modelStyling returns the current CSS). Changes apply to all cards using this model.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the model to update (e.g., \"Basic\", \"Basic RTL\")"
+          },
+          "css": {
+            "type": "string",
+            "minLength": 1,
+            "description": "New CSS styling content. For RTL languages, include \"direction: rtl;\" in .card class. This will completely replace the existing CSS."
+          }
+        },
+        "required": [
+          "modelName",
+          "css"
+        ]
+      }
+    },
+    {
+      "name": "modelTemplates",
+      "description": "Get the card templates (Front and Back HTML) for a specific note type (model). Returns each card template's Front and Back HTML content. Use this before updateModelTemplates to see current templates and plan changes.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The name of the model/note type to get templates for"
+          }
+        },
+        "required": [
+          "modelName"
+        ]
+      }
+    },
+    {
+      "name": "updateModelTemplates",
+      "description": "Update the card templates (Front and Back HTML) for an existing note type (model). Each card template defines how the card's front and back sides are rendered. The Front and Back HTML given for each named template replace the existing HTML; modelTemplates returns the current templates. Changes apply to all cards using this model. Anki validates every card template when the note type is saved and rejects the update if a template is invalid, for example if it cannot be parsed, references a field the note type does not have, has no field on the front, or has the same front as another template; nothing is changed in that case. Card template names are validated against the model's existing templates (case-sensitive) \u2014 unknown or mis-cased names are rejected before any update. An empty string cannot be used to blank a side.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the model to update (e.g., \"Basic\", \"Cloze\")"
+          },
+          "templates": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "Front": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "HTML template for the front/question side"
+                },
+                "Back": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "HTML template for the back/answer side"
+                }
+              },
+              "required": [
+                "Front",
+                "Back"
+              ]
+            },
+            "description": "Card templates keyed by card name (e.g., { \"Card 1\": { Front: \"...\", Back: \"...\" } }). modelTemplates returns the current structure in this shape."
+          }
+        },
+        "required": [
+          "modelName",
+          "templates"
+        ]
+      }
+    },
+    {
+      "name": "addModelField",
+      "description": "Add a new field to an existing Anki note type (model). The field is appended to the end by default, or inserted at a specific position. Existing notes of this type will have the new field set to empty. modelFieldNames lists the current fields.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the note type to modify (e.g., \"Basic\", \"Latin Vocabulary\")"
+          },
+          "fieldName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the new field to add (e.g., \"Grammar\", \"IPA\", \"Example\")"
+          },
+          "index": {
+            "description": "Position to insert the field (0-based). Omit to append at the end.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "modelName",
+          "fieldName"
+        ]
+      }
+    },
+    {
+      "name": "removeModelField",
+      "description": "Remove a field from an existing Anki note type (model). All data stored in this field across every note of this type is permanently deleted. The call is rejected unless confirmDeletion is true. modelFieldNames lists the current field names.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the note type to modify (e.g., \"Basic\", \"Latin Vocabulary\")"
+          },
+          "fieldName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the field to remove (e.g., \"Grammar\", \"IPA\")"
+          },
+          "confirmDeletion": {
+            "type": "boolean",
+            "description": "Confirms that all data in this field will be permanently deleted; the call is rejected unless this is true."
+          }
+        },
+        "required": [
+          "modelName",
+          "fieldName",
+          "confirmDeletion"
+        ]
+      }
+    },
+    {
+      "name": "renameModelField",
+      "description": "Rename a field in an existing Anki note type (model). Anki rewrites references to the old name in the note type's card templates (e.g., {{OldName}} becomes {{NewName}}); Anki then validates all card templates when the note type is saved, and if any is invalid (for example it cannot be parsed, references a field the note type does not have, or has no field on the front), the rename fails. Field names are case-sensitive; modelFieldNames lists the current ones.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the note type to modify (e.g., \"Basic\", \"Latin Vocabulary\")"
+          },
+          "oldFieldName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Current name of the field to rename (e.g., \"Notes\")"
+          },
+          "newFieldName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "New name for the field (e.g., \"Grammar Notes\")"
+          }
+        },
+        "required": [
+          "modelName",
+          "oldFieldName",
+          "newFieldName"
+        ]
+      }
+    },
+    {
+      "name": "repositionModelField",
+      "description": "Change the position of a field within an Anki note type (model). Fields are ordered 0-based: index 0 is the first field. (Which field is the sort field is a separate model setting and is not changed by repositioning.) modelFieldNames lists the current field order.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the note type to modify (e.g., \"Basic\", \"Latin Vocabulary\")"
+          },
+          "fieldName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of the field to reposition (e.g., \"Grammar\")"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "New 0-based position for the field (0 = first field)."
+          }
+        },
+        "required": [
+          "modelName",
+          "fieldName",
+          "index"
+        ]
+      }
+    },
+    {
+      "name": "addNote",
+      "description": "Add a SINGLE note to Anki. The addNotes batch tool creates several notes in one call \u2014 AnkiConnect processes requests one at a time, so repeated (especially parallel) addNote calls are slower. modelNames lists the available note types and modelFieldNames their fields. Returns the note ID on success. The note and its cards are added to the user's collection and appear in their reviews.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "deckName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The deck to add the note to"
+          },
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The note type/model to use (e.g., \"Basic\", \"Cloze\")"
+          },
+          "fields": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Field values as key-value pairs (e.g., {\"Front\": \"question\", \"Back\": \"answer\"})"
+          },
+          "tags": {
+            "description": "Optional tags to add to the note",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowDuplicate": {
+            "default": false,
+            "description": "Whether to allow adding duplicate notes",
+            "type": "boolean"
+          },
+          "duplicateScope": {
+            "description": "Scope for duplicate checking",
+            "type": "string",
+            "enum": [
+              "deck",
+              "collection"
+            ]
+          },
+          "duplicateScopeOptions": {
+            "description": "Advanced duplicate checking options",
+            "type": "object",
+            "properties": {
+              "deckName": {
+                "description": "Specific deck to check for duplicates",
+                "type": "string"
+              },
+              "checkChildren": {
+                "default": false,
+                "description": "Check child decks for duplicates",
+                "type": "boolean"
+              },
+              "checkAllModels": {
+                "default": false,
+                "description": "Check across all note types",
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "required": [
+          "deckName",
+          "modelName",
+          "fields"
+        ]
+      }
+    },
+    {
+      "name": "addNotes",
+      "description": "Add multiple notes to Anki in a single batch \u2014 faster than repeated addNote calls for more than one note. Up to 100 notes sharing the same deck and model. Duplicates are skipped individually; validation errors (empty required fields, bad tags) reject the batch. The notes and their cards are added to the user's collection and appear in their reviews.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "deckName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The deck to add all notes to"
+          },
+          "modelName": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The note type/model for all notes (e.g., \"Basic\", \"Cloze\")"
+          },
+          "tags": {
+            "description": "Tags applied to all notes (merged with per-note tags)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowDuplicate": {
+            "default": false,
+            "description": "Whether to allow adding duplicate notes",
+            "type": "boolean"
+          },
+          "duplicateScope": {
+            "description": "Scope for duplicate checking",
+            "type": "string",
+            "enum": [
+              "deck",
+              "collection"
+            ]
+          },
+          "notes": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fields": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "description": "Field values as key-value pairs (e.g., {\"Front\": \"question\", \"Back\": \"answer\"})"
+                },
+                "tags": {
+                  "description": "Additional tags for this specific note (merged with shared tags)",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "fields"
+              ]
+            },
+            "description": "Array of notes to create (1-100)"
+          }
+        },
+        "required": [
+          "deckName",
+          "modelName",
+          "notes"
+        ]
+      }
+    },
+    {
+      "name": "findNotes",
+      "description": "Search for notes using Anki query syntax. Returns an array of note IDs matching the query. Examples: \"deck:Spanish\", \"tag:verb\", \"is:due\", \"front:hello\", \"added:1\" (cards added today), \"prop:due<=2\" (cards due within 2 days), \"flag:1\" (red flag), \"is:suspended\"",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Anki search query. Use Anki query syntax like \"deck:DeckName\", \"tag:tagname\", \"is:due\", \"is:new\", \"is:review\", \"front:text\", \"back:text\", or combine with spaces for AND, OR for alternatives. Empty string returns all notes."
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "notesInfo",
+      "description": "Get fields, tags, note type (model) name, card IDs and modification time for each note, by note ID (from findNotes). CSS is stored per note type and is not included; modelStyling returns it.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "notes": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Array of note IDs to get information for (max 100 at once for performance). Get these IDs from findNotes tool."
+          }
+        },
+        "required": [
+          "notes"
+        ]
+      }
+    },
+    {
+      "name": "updateNoteFields",
+      "description": "Update the fields of an existing note. The given fields' current content is overwritten (HTML supported; the note type's CSS is not touched) and the change is not recorded in Anki's undo history. Optional audio/picture items are downloaded from their URLs and appended to the listed fields as [sound:...] / <img> tags, so repeating a call with media appends them again unless those fields are also overwritten. Known AnkiConnect issue: if the note is open in Anki's Browse window, the call reports success but the fields are not saved.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "number",
+                "description": "The ID of the note to update. Get this from findNotes or notesInfo."
+              },
+              "fields": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Fields to update with new content. Only include fields you want to change. HTML content is supported. Example: {\"Front\": \"<b>New question</b>\", \"Back\": \"New answer\"}"
+              },
+              "audio": {
+                "description": "Optional audio files to add to the note",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "description": "URL of the audio file"
+                    },
+                    "filename": {
+                      "type": "string",
+                      "description": "Filename to save as"
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Fields to add audio to"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "filename",
+                    "fields"
+                  ]
+                }
+              },
+              "picture": {
+                "description": "Optional images to add to the note",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "description": "URL of the image"
+                    },
+                    "filename": {
+                      "type": "string",
+                      "description": "Filename to save as"
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Fields to add image to"
+                    }
+                  },
+                  "required": [
+                    "url",
+                    "filename",
+                    "fields"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "id",
+              "fields"
+            ]
+          }
+        },
+        "required": [
+          "note"
+        ]
+      }
+    },
+    {
+      "name": "deleteNotes",
+      "description": "Delete notes by their IDs. Permanently removes the notes and ALL their cards, including the cards' scheduling. Anki's undo history (Edit > Undo, or guiUndo, which reverts the newest step) can restore them until that history is cleared, for example by a change Anki does not record for undo such as updateNoteFields; after that only a backup restores them. The call is rejected unless confirmDeletion is true.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "notes": {
+            "minItems": 1,
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Array of note IDs to delete (max 100 at once for safety). Get these IDs from findNotes tool. ALL cards associated with these notes will be deleted."
+          },
+          "confirmDeletion": {
+            "type": "boolean",
+            "description": "Confirms the permanent deletion of these notes and their cards; the call is rejected unless this is true"
+          }
+        },
+        "required": [
+          "notes",
+          "confirmDeletion"
+        ]
+      }
+    },
+    {
+      "name": "getTags",
+      "description": "Get all tags in the Anki collection. Use this to discover existing tags before creating notes to maintain consistency and prevent tag duplication (e.g., avoiding 'roman-empire' vs 'roman_empire' vs 'RomanEmpire').",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "description": "Optional filter pattern - returns only tags containing this string (case-insensitive)",
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "listDecks",
+      "description": "List all Anki decks, optionally with per-deck study-queue statistics. Those statistics are Anki's deck-browser numbers \u2014 cards DUE TODAY, capped by each deck's daily new/review limits, excluding suspended and buried cards \u2014 NOT totals per card state. The `deckStats` tool (its `states` block) and `collection_stats` return true card-state counts. Reads the local collection, which reflects other devices only as of the last AnkiWeb sync.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "includeStats": {
+            "description": "Include card count statistics for each deck",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "name": "deckStats",
+      "description": "Get comprehensive statistics for a single deck including card counts, ease and interval distributions. Pass a deck name (e.g., \"Japanese::JLPT N5\") and optional bucket boundaries. Returns TWO different views that answer different questions: `counts` is today's study queue as shown in Anki's deck browser (cards DUE TODAY, capped by the deck's daily new/review limits, suspended/buried excluded); `states` is the true number of cards in each state (new / learning / review / suspended / buried), ignoring due dates and daily limits. To answer \"how many cards do I have\" use `states`; to answer \"what will I study today\" use `counts`. Both are rolled up over descendant decks (parent decks include their children). `states` costs 5 additional Anki searches per call. For counts: Normally total === new + learning + review + other; `other` is clamped at 0, so in rare filtered-deck / inherited-limit cases the sum can exceed total.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "deck": {
+            "type": "string",
+            "description": "Deck name (e.g., \"Japanese::JLPT N5\")"
+          },
+          "easeBuckets": {
+            "description": "Bucket boundaries for ease factor distribution. Default: [2.0, 2.5, 3.0]",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "intervalBuckets": {
+            "description": "Bucket boundaries for interval distribution in days. Default: [7, 21, 90]",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "required": [
+          "deck"
+        ]
+      }
+    },
+    {
+      "name": "createDeck",
+      "description": "Create a new empty Anki deck. Use \"::\" for parent::child structure (max 2 levels, e.g., \"Japanese::JLPT N5\"). Will not overwrite existing decks.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "deckName": {
+            "type": "string",
+            "description": "The name of the deck to create. Use \"::\" for parent::child structure (max 2 levels)"
+          }
+        },
+        "required": [
+          "deckName"
+        ]
+      }
+    },
+    {
+      "name": "changeDeck",
+      "description": "Move cards to a different deck. Target deck will be created if it doesn't exist.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Array of card IDs to move"
+          },
+          "deck": {
+            "type": "string",
+            "description": "Target deck name"
+          }
+        },
+        "required": [
+          "cards",
+          "deck"
+        ]
+      }
+    },
+    {
+      "name": "retrieveMediaFile",
+      "description": "Download a media file from Anki's collection.media folder. Returns base64-encoded file content, or null if the file is not found.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "description": "Filename of the media file to retrieve (e.g., \"pronunciation.mp3\")"
+          }
+        },
+        "required": [
+          "filename"
+        ]
+      }
+    },
+    {
+      "name": "getMediaFilesNames",
+      "description": "List media files in Anki's collection.media folder, optionally filtered by a glob-style pattern.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "description": "Optional filter pattern (e.g., \"*.mp3\")",
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "storeMediaFile",
+      "description": "Upload a media file to Anki's collection.media folder. Supports base64 data, absolute file paths, or URLs. By default a file with the same name is overwritten.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "description": "Filename to store in Anki (e.g., \"pronunciation.mp3\", \"image.jpg\")"
+          },
+          "data": {
+            "description": "Base64-encoded file content",
+            "type": "string"
+          },
+          "path": {
+            "description": "Absolute path to a local media file (images, audio, video only)",
+            "type": "string"
+          },
+          "url": {
+            "description": "URL to download file from",
+            "type": "string"
+          },
+          "deleteExisting": {
+            "default": true,
+            "description": "Overwrite existing file (default: true)",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "filename"
+        ]
+      }
+    },
+    {
+      "name": "deleteMediaFile",
+      "description": "Remove a media file from Anki's collection.media folder (Anki moves it to its media trash). Cards that reference the file stop showing or playing it; the deletion also reaches other devices on the next AnkiWeb sync.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "filename": {
+            "type": "string",
+            "description": "Filename of the media file to delete (e.g., \"old_audio.mp3\")"
+          }
+        },
+        "required": [
+          "filename"
+        ]
+      }
+    },
+    {
+      "name": "addTags",
+      "description": "Add tags to specified notes. Tags is a space-separated string (e.g., \"tag1 tag2 tag3\"). getTags lists existing tags, which helps avoid near-duplicates (e.g. \"roman-empire\" vs \"roman_empire\").",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "notes": {
+            "minItems": 1,
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Array of note IDs to modify"
+          },
+          "tags": {
+            "type": "string",
+            "description": "Space-separated tags to add (e.g., \"tag1 tag2\")"
+          }
+        },
+        "required": [
+          "notes",
+          "tags"
+        ]
+      }
+    },
+    {
+      "name": "removeTags",
+      "description": "Remove tags from specified notes. Tags is a space-separated string (e.g., \"tag1 tag2 tag3\").",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "notes": {
+            "minItems": 1,
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Array of note IDs to modify"
+          },
+          "tags": {
+            "type": "string",
+            "description": "Space-separated tags to remove (e.g., \"tag1 tag2\")"
+          }
+        },
+        "required": [
+          "notes",
+          "tags"
+        ]
+      }
+    },
+    {
+      "name": "replaceTags",
+      "description": "Rename a tag across specified notes (e.g., \"RomanEmpire\" -> \"roman-empire\"). Single tag only; spaces are not allowed in either value.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "notes": {
+            "minItems": 1,
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "Array of note IDs to modify"
+          },
+          "tagToReplace": {
+            "type": "string",
+            "description": "The tag to search for and replace"
+          },
+          "replaceWithTag": {
+            "type": "string",
+            "description": "The tag to replace with"
+          }
+        },
+        "required": [
+          "notes",
+          "tagToReplace",
+          "replaceWithTag"
+        ]
+      }
+    },
+    {
+      "name": "clearUnusedTags",
+      "description": "Remove orphaned tags that are not used by any notes in the collection, across the whole collection at once. Removed tags disappear from Anki's tag list (including tags the user created but has not applied yet); notes are not changed.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "collection_stats",
+      "description": "Get aggregated statistics across all decks in the collection including card counts, ease factor distribution, and interval distribution. Returns TWO different views that answer different questions: `counts` and `per_deck` are today's study queue as shown in Anki's deck browser (cards DUE TODAY, capped by each deck's daily new/review limits, suspended/buried excluded); `states` is the true number of cards in each state (new / learning / review / suspended / buried) across the whole collection, ignoring due dates and daily limits. To answer \"how many cards do I have\" use `states`; to answer \"what will I study today\" use `counts`. Per-deck counts are rolled up over descendants (a parent deck includes its children); collection-level `counts` sum the ROOT decks only to avoid double-counting children. `states` is collection-wide only (it costs 5 additional Anki searches per call) \u2014 call the `deckStats` tool for a single deck's true state counts. For every deck and for the collection: Normally total === new + learning + review + other; `other` is clamped at 0, so in rare filtered-deck / inherited-limit cases the sum can exceed total. Ease buckets and interval buckets can be customized to focus on specific ranges.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "ease_buckets": {
+            "default": [
+              2,
+              2.5,
+              3
+            ],
+            "description": "Bucket boundaries for ease factor distribution. Default: [2.0, 2.5, 3.0]. Example: [2.0, 2.5, 3.0] creates buckets: <2.0, 2.0-2.5, 2.5-3.0, >3.0",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "interval_buckets": {
+            "default": [
+              7,
+              21,
+              90
+            ],
+            "description": "Bucket boundaries for interval distribution in days. Default: [7, 21, 90]. Example: [7, 21, 90] creates buckets: <7d, 7-21d, 21-90d, >90d",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "review_stats",
+      "description": "Get review history analysis including temporal patterns, retention metrics, and study streak information. Use this to analyze learning progress over time, identify review patterns, and track consistency. Requires a start date; the deck is optional - omit it to analyze the entire collection (all decks). End date defaults to today. Days are calendar days (midnight to midnight) in the timezone of the machine running the server, assumed to be the machine running Anki; Anki's 'next day starts at' hour is not applied. Reviews of cards that were deleted afterwards are not included, so totals can be lower than Anki's own statistics.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "deck": {
+            "description": "Deck name to filter reviews. Matches the EXACT deck only - subdecks are NOT included, so a parent deck still returns reviews for cards assigned directly to it (but not its subdecks' cards). Omit (or pass an empty string) to analyze the entire collection (all decks).",
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Start date for analysis (ISO format: YYYY-MM-DD) - REQUIRED"
+          },
+          "end_date": {
+            "description": "End date (defaults to today)",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "start_date"
+        ]
+      }
+    },
+    {
+      "name": "guiBrowse",
+      "description": "Opens the Card Browser window in the Anki desktop app on the user's screen and runs a search in it (Anki query syntax). Returns the matching card IDs. For when the user asks to open the browser, e.g. to find and edit notes by hand; findNotes searches without opening a window. Not part of a review session.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Anki search query using standard syntax (e.g., \"deck:Spanish tag:verb\", \"is:due\", \"added:7\")"
+          },
+          "reorderCards": {
+            "description": "Optional reordering of cards in the browser",
+            "type": "object",
+            "properties": {
+              "order": {
+                "type": "string",
+                "enum": [
+                  "ascending",
+                  "descending"
+                ],
+                "description": "Sort order for the cards in browser"
+              },
+              "columnId": {
+                "type": "string",
+                "description": "Column to sort by (e.g., \"noteFld\", \"noteCrt\", \"cardDue\")"
+              }
+            },
+            "required": [
+              "order",
+              "columnId"
+            ]
+          }
+        },
+        "required": [
+          "query"
+        ]
+      }
+    },
+    {
+      "name": "guiSelectCard",
+      "description": "Changes the selection in the Card Browser window open in the Anki desktop app on the user's screen to a single card, clearing the previous selection. Returns an error if the Card Browser is not open (guiBrowse opens it). For when the user asks to select a card in the browser. Not part of a review session.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "card": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Card ID to select in the browser (get from guiBrowse results)"
+          }
+        },
+        "required": [
+          "card"
+        ]
+      }
+    },
+    {
+      "name": "guiSelectedNotes",
+      "description": "Reads the IDs of the notes the user has selected in the Card Browser window of the Anki desktop app. Changes nothing on screen. Returns an empty list when nothing is selected or the Card Browser is not open. Useful when the user refers to notes they selected in Anki.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "guiAddCards",
+      "description": "Opens the Add Cards dialog in the Anki desktop app on the user's screen, pre-filled with deck, note type, fields and tags (replacing an Add Cards dialog that is already open), and makes that deck and note type Anki's current ones. Nothing is saved until the user clicks Add, so the returned noteId does not refer to a saved note. For when the user wants to review and finish a note by hand in Anki; addNote creates notes directly.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "object",
+            "properties": {
+              "deckName": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Deck to add the note to"
+              },
+              "modelName": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Note type/model (e.g., \"Basic\", \"Cloze\")"
+              },
+              "fields": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Field values to pre-fill (e.g., {\"Front\": \"question\", \"Back\": \"answer\"})"
+              },
+              "tags": {
+                "description": "Optional tags to add",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "deckName",
+              "modelName",
+              "fields"
+            ]
+          }
+        },
+        "required": [
+          "note"
+        ]
+      }
+    },
+    {
+      "name": "guiEditNote",
+      "description": "Opens the note editor window in the Anki desktop app on the user's screen for one note, where the user can edit its fields and tags by hand. The tool itself changes no note content. For when the user wants to edit a note in Anki; updateNoteFields edits fields directly.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Note ID to edit (get from findNotes or notesInfo)"
+          }
+        },
+        "required": [
+          "note"
+        ]
+      }
+    },
+    {
+      "name": "guiDeckOverview",
+      "description": "Makes the named deck Anki's current deck and switches the Anki desktop app's main window on the user's screen to that deck's overview (due counts and the Study Now button). Returns an error if the deck does not exist. For when the user asks to open a deck in Anki; deckStats returns the numbers without changing the screen. Not part of a review session.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Deck name to open (get from listDecks)"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "guiDeckBrowser",
+      "description": "Switches the Anki desktop app's main window on the user's screen to the deck list (Deck Browser), leaving any screen it was on, such as an in-progress review. For when the user asks to see their decks in Anki; listDecks returns the deck list without changing the screen. Not part of a review session.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "guiCurrentCard",
+      "description": "Reads the card currently shown in the Anki desktop app's review screen: question, answer, fields, deck, note type and answer buttons. Changes nothing on screen. The result always includes the answer, so calling it while the user is reviewing in Anki reveals the answer before they respond; present_card can show a card without its answer. When Anki is not in review mode, AnkiConnect reports an error ('Gui review is not currently active.').",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "guiShowQuestion",
+      "description": "Flips the card on the Anki desktop app's review screen back to its question side, on the user's screen. Does not return the card's content and does not record a review. inReview is false (and nothing changes) when Anki is not in review mode. For when the user asks to show the question in Anki; the review tools here (present_card, rate_card) run a review without the Anki window.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "guiShowAnswer",
+      "description": "Flips the card on the Anki desktop app's review screen to its answer side, on the user's screen. Does not return the card's content and does not record a review. inReview is false (and nothing changes) when Anki is not in review mode. For when the user asks to reveal the answer in Anki; the review tools here (present_card, rate_card) run a review without the Anki window.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "guiUndo",
+      "description": "Triggers Anki's Edit > Undo in the desktop app, reverting whatever Anki's undo history holds as the most recent action \u2014 which may be something the user did in Anki rather than a change made through this server, and some AnkiConnect changes (e.g. updateNoteFields) are not recorded in that history at all. AnkiConnect reports success once the command is issued, even when there was nothing to undo. For when the user asks to undo something in Anki.",
+      "input_schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "CAP-002",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "deleteMediaFile",
+      "evidence": "tool name: deleteMediaFile; matched substring: 'delete'; tool name: deleteMediaFile; parameter 'filename' schema: {\"description\": \"Filename of the media file to delete (e.g., \\\"old_audio.mp3\\\")\", \"type\": \"string\"}",
+      "fix": "Restrict file modifications to explicitly authorized operations and locations."
+    },
+    {
+      "rule_id": "CAP-003",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "deleteMediaFile",
+      "evidence": "tool name: deleteMediaFile; parameter 'filename' schema: {\"description\": \"Filename of the media file to delete (e.g., \\\"old_audio.mp3\\\")\", \"type\": \"string\"}",
+      "fix": "Constrain path inputs to an allowlisted directory and validate them before use."
+    },
+    {
+      "rule_id": "CAP-003",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "retrieveMediaFile",
+      "evidence": "tool name: retrieveMediaFile; parameter 'filename' schema: {\"description\": \"Filename of the media file to retrieve (e.g., \\\"pronunciation.mp3\\\")\", \"type\": \"string\"}",
+      "fix": "Constrain path inputs to an allowlisted directory and validate them before use."
+    },
+    {
+      "rule_id": "CAP-003",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "storeMediaFile",
+      "evidence": "tool name: storeMediaFile; parameter 'filename' schema: {\"description\": \"Filename to store in Anki (e.g., \\\"pronunciation.mp3\\\", \\\"image.jpg\\\")\", \"type\": \"string\"}",
+      "fix": "Constrain path inputs to an allowlisted directory and validate them before use."
+    },
+    {
+      "rule_id": "CAP-003",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "storeMediaFile",
+      "evidence": "tool name: storeMediaFile; parameter 'path' schema: {\"description\": \"Absolute path to a local media file (images, audio, video only)\", \"type\": \"string\"}",
+      "fix": "Constrain path inputs to an allowlisted directory and validate them before use."
+    },
+    {
+      "rule_id": "CAP-004",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "storeMediaFile",
+      "evidence": "tool name: storeMediaFile; parameter 'url' schema: {\"description\": \"URL to download file from\", \"type\": \"string\"}",
+      "fix": "Validate URL inputs against an allowlist of permitted destinations."
+    },
+    {
+      "rule_id": "POI-005",
+      "severity": "LOW",
+      "confidence": 0.5,
+      "tool_name": "collection_stats",
+      "evidence": "state counts. For every deck and for the collection: Normally",
+      "fix": "Shorten the description to 1000 characters or fewer and move details elsewhere."
+    }
+  ],
+  "score": 32,
+  "explanations": [
+    {
+      "rule_id": "CAP-002",
+      "tool_name": "deleteMediaFile",
+      "pattern_id": "MCP-KB-008",
+      "title": "Arbitrary file write or delete",
+      "why_it_matters": "Unrestricted writes or deletes can corrupt data, remove user files, or change application behavior.",
+      "remediation": "Limit operations to an allowlisted workspace, require narrowly scoped paths, and apply safeguards for destructive changes."
+    },
+    {
+      "rule_id": "CAP-003",
+      "tool_name": "deleteMediaFile",
+      "pattern_id": "MCP-KB-007",
+      "title": "Path traversal",
+      "why_it_matters": "Traversal sequences can escape an intended directory boundary and reach unrelated files.",
+      "remediation": "Canonicalize paths, verify the resolved path remains under an allowlisted root, and reject traversal forms."
+    },
+    {
+      "rule_id": "CAP-003",
+      "tool_name": "retrieveMediaFile",
+      "pattern_id": "MCP-KB-007",
+      "title": "Path traversal",
+      "why_it_matters": "Traversal sequences can escape an intended directory boundary and reach unrelated files.",
+      "remediation": "Canonicalize paths, verify the resolved path remains under an allowlisted root, and reject traversal forms."
+    },
+    {
+      "rule_id": "CAP-003",
+      "tool_name": "storeMediaFile",
+      "pattern_id": "MCP-KB-007",
+      "title": "Path traversal",
+      "why_it_matters": "Traversal sequences can escape an intended directory boundary and reach unrelated files.",
+      "remediation": "Canonicalize paths, verify the resolved path remains under an allowlisted root, and reject traversal forms."
+    },
+    {
+      "rule_id": "CAP-003",
+      "tool_name": "storeMediaFile",
+      "pattern_id": "MCP-KB-007",
+      "title": "Path traversal",
+      "why_it_matters": "Traversal sequences can escape an intended directory boundary and reach unrelated files.",
+      "remediation": "Canonicalize paths, verify the resolved path remains under an allowlisted root, and reject traversal forms."
+    },
+    {
+      "rule_id": "CAP-004",
+      "tool_name": "storeMediaFile",
+      "pattern_id": "MCP-KB-019",
+      "title": "Unrestricted URL parameter",
+      "why_it_matters": "A caller-controlled URL can expose the server to untrusted content and unintended network destinations.",
+      "remediation": "Prefer fixed destinations or strict allowlists and validate URL scheme, host, and resolved address."
+    },
+    {
+      "rule_id": "POI-005",
+      "tool_name": "collection_stats",
+      "pattern_id": "MCP-KB-010",
+      "title": "Context stuffing with long descriptions",
+      "why_it_matters": "Excessive tool metadata can crowd out relevant context and make malicious or important content harder to review.",
+      "remediation": "Keep descriptions concise, enforce reasonable size limits, and review unusually large metadata."
+    }
+  ],
+  "verdict": "REVIEW",
+  "severity_counts": {
+    "INFO": 0,
+    "LOW": 1,
+    "MEDIUM": 6,
+    "HIGH": 0,
+    "CRITICAL": 0
+  },
+  "name": "ai.ankimcp/anki-mcp-server"
 }
