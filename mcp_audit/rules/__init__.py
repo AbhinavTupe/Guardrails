@@ -5,13 +5,20 @@ import logging
 import pkgutil
 
 from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules.registry import RULES, register, unregister_rule
+from mcp_audit.rules.registry import (
+    RULES,
+    SERVER_RULES,
+    register,
+    register_server,
+    unregister_rule,
+)
 from mcp_audit.rules.registry import get_rule_category as get_rule_category
 
 __all__ = [
     "get_rule_category",
     "load_all_rules",
     "register",
+    "register_server",
     "run_rules",
     "unregister_rule",
 ]
@@ -40,6 +47,15 @@ def run_rules(tools: list[ToolInfo]) -> list[Finding]:
                     tool.name,
                     exc,
                 )
+    for server_definition in SERVER_RULES.values():
+        try:
+            findings.extend(server_definition.check(tools))
+        except Exception as exc:
+            LOGGER.warning(
+                "Rule %s failed for server tool list: %s",
+                server_definition.rule_id,
+                exc,
+            )
 
     severity_rank = {
         Severity.CRITICAL: 5,

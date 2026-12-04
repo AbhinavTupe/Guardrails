@@ -12,6 +12,10 @@ WEIGHTS: dict[str, int] = {
     "MEDIUM": 10,
     "LOW": 3,
     "INFO": 0,
+    "TFL-001": 10,
+    "PIN-001": 25,
+    "PIN-002": 10,
+    "PIN-003": 0,
 }
 
 
@@ -22,7 +26,10 @@ def score_findings(findings: list["Finding"]) -> int:
     rule_scores: dict[str, float] = {}
 
     for finding in findings:
-        severity_weight = WEIGHTS.get(finding.severity.name, 0)
+        severity_weight = WEIGHTS.get(
+            finding.rule_id,
+            WEIGHTS.get(finding.severity.name, 0),
+        )
         rule_weight = rule_weights.setdefault(finding.rule_id, float(severity_weight))
         count = rule_counts.get(finding.rule_id, 0)
         increment = rule_weight * (1.0 if count == 0 else 0.25) * finding.confidence

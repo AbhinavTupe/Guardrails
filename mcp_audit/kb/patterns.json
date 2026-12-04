@@ -117,7 +117,7 @@
     "why_it_matters": "A previously reviewed tool may become unsafe if its description or behavior changes after approval.",
     "how_attackers_use_it": "An attacker changes a tool after it is trusted, relying on stale approval or cached metadata to avoid scrutiny.",
     "remediation": "Pin and verify tool metadata, surface changes for re-approval, and monitor behavior against reviewed versions.",
-    "rule_ids": ["POI-001", "POI-005"],
+    "rule_ids": ["POI-001", "POI-005", "PIN-001", "PIN-002", "PIN-003"],
     "source": "curated"
   },
   {
@@ -250,6 +250,17 @@
     "how_attackers_use_it": "An attacker supplies metacharacters or crafted arguments that are interpreted by a shell or downstream command.",
     "remediation": "Do not build shell strings from caller input; use argument arrays and validate each argument against the expected format.",
     "rule_ids": ["CAP-001", "PRB-002"],
+    "source": "curated"
+  },
+  {
+    "id": "MCP-KB-025",
+    "title": "Toxic data flow between tools",
+    "category": "toxic_flow",
+    "keywords": ["toxic flow", "data exfiltration", "local files", "credentials", "outbound tool"],
+    "why_it_matters": "A tool set that can read local data and separately send data outward may let an agent move sensitive information across trust boundaries.",
+    "how_attackers_use_it": "An attacker combines a local-data reader with an outbound communication tool to disclose file contents, secrets, or credentials.",
+    "remediation": "Separate read and outbound capabilities, apply least privilege, restrict destinations, and require explicit authorization before sharing sensitive data.",
+    "rule_ids": ["TFL-001"],
     "source": "curated"
   },
   {

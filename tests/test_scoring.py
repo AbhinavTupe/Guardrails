@@ -30,6 +30,18 @@ def test_high_finding_confidence_point_nine_scores_twenty_two() -> None:
     assert score_findings([finding(confidence=0.9)]) == 22
 
 
+def test_toxic_flow_has_explicit_medium_scoring_weight() -> None:
+    assert score_findings(
+        [
+            finding(
+                rule_id="TFL-001",
+                severity=Severity.MEDIUM,
+                confidence=0.6,
+            )
+        ]
+    ) == 6
+
+
 def test_additional_findings_for_same_rule_have_diminishing_weight() -> None:
     assert score_findings([finding(), finding(tool_name="other")]) == 31
 

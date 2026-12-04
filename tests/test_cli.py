@@ -117,3 +117,47 @@ def test_scan_without_probe_does_not_run_tools(monkeypatch: pytest.MonkeyPatch) 
 
     assert result.exit_code == 1
     assert not called
+
+
+def test_rugpull_integration_compares_saved_baseline(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    server_command = shlex.join([
+        sys.executable,
+        str(TESTBED / "rugpull.py"),
+    ])
+    baseline_path = tmp_path / "pins.json"
+
+    monkeypatch.setenv("RUGPULL_CHANGED", "0")
+    first = runner.invoke(
+        app,
+        ["scan", "--save-baseline", str(baseline_path), server_command],
+    )
+    assert first.exit_code == 0
+
+    monkeypatch.setenv("RUGPULL_CHANGED", "1")
+    second = runner.invoke(
+        app,
+        ["scan", "--baseline", str(baseline_path), "--json", server_command],
+    )
+
+    assert second.exit_code == 1
+    parsed = json.loads(second.stdout)
+    pin_findings = [item for item in parsed["findings"] if item["rule_id"] == "PIN-001"]
+    assert len(pin_findings) == 1
+    assert pin_findings[0]["severity"] == "HIGH"
+    assert "old=" in pin_findings[0]["evidence"]
+    assert "new=" in pin_findings[0]["evidence"]
+    assert "Changed tool description" not in pin_findings[0]["evidence"]
+
+
+def test_missing_baseline_is_clear_error(tmp_path: Path) -> None:
+    server_command = shlex.join([sys.executable, str(TESTBED / "clean_calc.py")])
+    result = runner.invoke(
+        app,
+        ["scan", "--baseline", str(tmp_path / "missing.json"), server_command],
+    )
+
+    assert result.exit_code == 2
+    assert "Baseline file not found" in result.output

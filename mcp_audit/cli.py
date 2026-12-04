@@ -10,6 +10,12 @@ import typer
 from mcp_audit.connector import ConnectorError, enumerate_server
 from mcp_audit.kb.retriever import KeywordRetriever
 from mcp_audit.models import Finding, ScanResult
+from mcp_audit.pinning import (
+    BaselineError,
+    compare_pins,
+    load_baseline,
+)
+from mcp_audit.pinning import save_baseline as write_baseline
 from mcp_audit.probes import run_probes
 from mcp_audit.report.html import render_html
 from mcp_audit.rules import load_all_rules, run_rules
@@ -21,6 +27,8 @@ PROBE_WARNING = (
     "Probes make harmless test calls to the target. Use only on servers you trust to run locally."
 )
 HTML_OPTION = typer.Option(None, "--html")
+SAVE_BASELINE_OPTION = typer.Option(None, "--save-baseline")
+BASELINE_OPTION = typer.Option(None, "--baseline")
 
 
 @app.callback()
@@ -35,15 +43,22 @@ def run_scan(
     env: Mapping[str, str] | None = None,
     cwd: str | Path | None = None,
     enumeration_timeout: float = 30.0,
+    save_baseline: Path | None = None,
+    baseline: Path | None = None,
 ) -> ScanResult:
     """Enumerate a server and apply the CLI's standard rule and probe path."""
+    pinned = load_baseline(baseline) if baseline is not None else None
     server = (
         asyncio.run(enumerate_server(command, timeout=enumeration_timeout, env=env, cwd=cwd))
         if env is not None or cwd is not None
         else asyncio.run(enumerate_server(command, timeout=enumeration_timeout))
     )
+    if save_baseline is not None:
+        write_baseline(save_baseline, server.tools)
     load_all_rules()
     findings = run_rules(server.tools)
+    if pinned is not None:
+        findings.extend(compare_pins(server.tools, pinned))
     if probe:
         probe_result = (
             run_probes(command, server.tools, env=env, cwd=cwd)
@@ -51,6 +66,20 @@ def run_scan(
             else run_probes(command, server.tools)
         )
         findings.extend(asyncio.run(probe_result))
+    severity_rank = {
+        "INFO": 1,
+        "LOW": 2,
+        "MEDIUM": 3,
+        "HIGH": 4,
+        "CRITICAL": 5,
+    }
+    findings.sort(
+        key=lambda finding: (
+            -severity_rank[finding.severity.name],
+            finding.tool_name,
+            finding.rule_id,
+        )
+    )
     return ScanResult(
         server_command=command,
         tools=server.tools,
@@ -66,13 +95,20 @@ def scan(
     probe: bool = typer.Option(False, "--probe"),
     html: Path | None = HTML_OPTION,
     fail_on: str = typer.Option("high", "--fail-on"),
+    save_baseline_path: Path | None = SAVE_BASELINE_OPTION,
+    baseline_path: Path | None = BASELINE_OPTION,
 ) -> None:
     """Scan an MCP server launched by COMMAND."""
     try:
         if probe:
             typer.echo(PROBE_WARNING, err=True)
-        result = run_scan(command, probe=probe)
-    except ConnectorError as exc:
+        result = run_scan(
+            command,
+            probe=probe,
+            save_baseline=save_baseline_path,
+            baseline=baseline_path,
+        )
+    except (ConnectorError, BaselineError) as exc:
         message = str(exc).replace("\r", " ").replace("\n", " ")
         typer.echo(f"Error: {message}", err=True)
         raise typer.Exit(code=2) from exc
