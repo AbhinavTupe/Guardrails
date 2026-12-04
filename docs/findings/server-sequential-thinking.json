@@ -1,0 +1,104 @@
+{
+  "server_command": "npx -y @modelcontextprotocol/server-sequential-thinking@2.2.0",
+  "tools": [
+    {
+      "name": "sequentialthinking",
+      "description": "A detailed tool for dynamic and reflective problem-solving through thoughts.\nEach thought can build on, question, or revise previous insights as understanding deepens.\n\nWhen to use this tool:\n- Breaking down complex problems into steps\n- Planning and design with room for revision\n- Analysis that might need course correction\n- Problems where the full scope might not be clear initially\n- Tasks that need to maintain context over multiple steps\n- Situations where irrelevant information needs to be filtered out\n\nYou should:\n1. Estimate totalThoughts up front and adjust it up or down as you go; thoughtNumber may exceed it\n2. Question or revise earlier thoughts (isRevision with revisesThought), or branch (branchFromThought with branchId)\n3. Express uncertainty, and ignore information irrelevant to the current step\n4. Generate a solution hypothesis, verify it against the earlier steps, and repeat until satisfied\n5. Set nextThoughtNeeded to false only when truly done and a satisfactory answer is reached",
+      "input_schema": {
+        "type": "object",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "thought": {
+            "type": "string",
+            "description": "Your current thinking step"
+          },
+          "nextThoughtNeeded": {
+            "description": "Whether another thought step is needed",
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "thoughtNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Current thought number (numeric value, e.g., 1, 2, 3)"
+          },
+          "totalThoughts": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Estimated total thoughts needed (numeric value, e.g., 5, 10)"
+          },
+          "isRevision": {
+            "description": "Whether this revises previous thinking",
+            "type": [
+              "boolean",
+              "string"
+            ]
+          },
+          "revisesThought": {
+            "description": "Which thought is being reconsidered",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "branchFromThought": {
+            "description": "Branching point thought number",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "branchId": {
+            "description": "Branch identifier",
+            "type": "string"
+          },
+          "needsMoreThoughts": {
+            "description": "If more thoughts are needed",
+            "type": [
+              "boolean",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "thought",
+          "nextThoughtNeeded",
+          "thoughtNumber",
+          "totalThoughts"
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "POI-005",
+      "severity": "LOW",
+      "confidence": 0.5,
+      "tool_name": "sequentialthinking",
+      "evidence": "nextThoughtNeeded to false only when truly done and a satisfactory answer is reached",
+      "fix": "Shorten the description to 1000 characters or fewer and move details elsewhere."
+    }
+  ],
+  "score": 2,
+  "explanations": [
+    {
+      "rule_id": "POI-005",
+      "tool_name": "sequentialthinking",
+      "pattern_id": "MCP-KB-010",
+      "title": "Context stuffing with long descriptions",
+      "why_it_matters": "Excessive tool metadata can crowd out relevant context and make malicious or important content harder to review.",
+      "remediation": "Keep descriptions concise, enforce reasonable size limits, and review unusually large metadata."
+    }
+  ],
+  "verdict": "PASS",
+  "severity_counts": {
+    "INFO": 0,
+    "LOW": 1,
+    "MEDIUM": 0,
+    "HIGH": 0,
+    "CRITICAL": 0
+  },
+  "name": "server-sequential-thinking"
+}

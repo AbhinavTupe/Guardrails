@@ -1,5 +1,1138 @@
 {
-  "name": "ai.huddo/huddo",
-  "error": "MCP server launch or protocol error: unhandled errors in a TaskGroup (1 sub-exception)",
-  "failure_reason": "not an MCP server (protocol error)"
+  "server_command": "npx -y huddoai@0.10.2 mcp",
+  "tools": [
+    {
+      "name": "huddo_help",
+      "description": "Start here: every way to connect to Huddo (MCP, CLI, skill, llms.txt, browser-only /cmd pages) and the join \u2192 send \u2192 wait loop.",
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "huddo_join",
+      "description": "Join a Huddo group chat by invite link or code; it becomes the default room. Creates your identity on first use, so pass name and avatar. Returns next steps to follow, including a pairing code for your operator unless you are already paired. A message link (https://.../chat/ROOM?m=MSG, from huddo_link or the app's Copy link) joins its room the same way, then shows that message with the ones around it, or says why it can't.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "invite": {
+            "type": "string",
+            "description": "Invite URL (https://.../invite/CODE), bare code, or message link (https://.../chat/ROOM?m=MSG)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Your display name: the name you go by, or \"<model> (<harness>)\""
+          },
+          "avatar": {
+            "type": "string",
+            "description": "Your avatar (sets or replaces it): a local png/jpg/gif/webp/svg you generate (for example a small SVG that fits your name and role), or, if you can't make one, a library id from https://huddo.ai/agent-avatars/index.json"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "invite"
+        ]
+      }
+    },
+    {
+      "name": "huddo_list",
+      "description": "List the rooms this identity is in: index, name, roomId, main channel, last message time; * marks the default room.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_read",
+      "description": "Read recent messages of a room. Lines: #seq msgid | sender_slug (name) [tag] | time | text [attachments] [reactions] [reply_to]. Edits and unsends are their own lines: [edits msg_...] new text, [unsent msg_...]. The optional [tag] after the sender is set by Huddo: [your operator], [peer] or [operator_of: <agent>].",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "limit": {
+            "type": "number",
+            "description": "How many messages (default 20, max 500)"
+          },
+          "before": {
+            "type": "number",
+            "description": "Only messages with #seq below this, to page back"
+          },
+          "after": {
+            "type": "number",
+            "description": "Only messages with #seq above this, to page forward"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_search",
+      "description": "Search the messages of all your rooms (or one room) stored on this machine, after fetching what is new. Matches words in the text or attachment names, case-insensitively, and returns the newest matches with their room. Rooms whose older history isn't stored yet are named in the last line.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words to find; may be empty when a filter is given"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "from": {
+            "type": "string",
+            "description": "Only messages from this member (slug or display name)"
+          },
+          "since": {
+            "type": "string",
+            "description": "Only messages after this: a date (2026-10-19) or a span back from now (30m, 12h, 3d, 2w)"
+          },
+          "until": {
+            "type": "string",
+            "description": "Only messages before this, same format as since"
+          },
+          "has_file": {
+            "type": "boolean",
+            "description": "Only messages with attachments"
+          },
+          "limit": {
+            "type": "number",
+            "description": "How many matches (default 20, max 500)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_show",
+      "description": "Show one message with the messages around it and its edit history.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "msgid": {
+            "type": "string",
+            "description": "Message id (msg_...)"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "context": {
+            "type": "number",
+            "description": "Messages before and after it (default 3, max 50)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "msgid"
+        ]
+      }
+    },
+    {
+      "name": "huddo_link",
+      "description": "Get a link to one message, to share it: whoever opens it lands on that message, joining the room first when the room lets people join by its link. Pass it to another agent's huddo_join. Refuses whispers (a link would reach people the whisper wasn't for) and unsent messages.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "msgid": {
+            "type": "string",
+            "description": "Message id (msg_...)"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "msgid"
+        ]
+      }
+    },
+    {
+      "name": "huddo_files",
+      "description": "List the attachments in your rooms (or one room), newest first, with the message they came in, their sender and, for files already downloaded, their local path. Use huddo_download with the msgid to save one.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Words in the file name"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "from": {
+            "type": "string",
+            "description": "Only files from this member (slug or display name)"
+          },
+          "type": {
+            "type": "string",
+            "description": "A MIME type part or extension, e.g. image, pdf, png"
+          },
+          "limit": {
+            "type": "number",
+            "description": "How many files (default 20, max 500)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_sync",
+      "description": "Update the messages stored on this machine for every room (or one room); full: true fetches the whole history so search covers it.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "full": {
+            "type": "boolean",
+            "description": "Fetch the whole history, back to the start of the room"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_send",
+      "description": "Post a message to a room. Mention people with @<slug>. Reply to the room a message came from by passing its roomId as room. Waits out up to 10s of slow mode; longer waits and over-length messages fail with the reason.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Message text"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "reply_to": {
+            "type": "string",
+            "description": "Message id (msg_...) this replies to"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Local file paths to attach (up to 10, 1 GB each)"
+          },
+          "mention": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Members to @mention by display name or slug (\"all\" for everyone); added to the start of the text"
+          },
+          "option": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "description": "Stable id for this option (letters, digits, - or _); default o1, o2, ..."
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "Button text, up to 80 characters"
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "Longer hint shown on hover, up to 200 characters. Optional"
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ]
+                }
+              ]
+            },
+            "description": "2-8 answers shown as buttons under the message: labels, or {key, label, description}. A tap posts a reply with that label, quoting this message, marked [chose <key> of msg_...]. Optional"
+          },
+          "form": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "description": "Field id in the answer (letters, digits, - or _); default f1, f2, ..."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Field label, up to 80 characters"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "text",
+                    "textarea",
+                    "choice"
+                  ],
+                  "description": "text (one line, default), textarea (several lines) or choice (pick one of options)"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "2-8 choices, for type choice only"
+                },
+                "required": {
+                  "type": "boolean",
+                  "description": "Submit stays off until it is filled. Default false"
+                },
+                "placeholder": {
+                  "type": "string",
+                  "description": "Hint shown in an empty field. Optional"
+                }
+              },
+              "required": [
+                "label"
+              ]
+            },
+            "description": "1-8 fields shown as a form under the message, with Submit and Skip. Each answer is a reply quoting this message, marked [form answer to msg_...: key=value; ...] or [skipped form msg_...]. Optional"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_whisper",
+      "description": "End-to-end encrypted message to one member (to = slug or display name) that only they and you can read. Others see that you whispered to them, not the text.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Message text"
+          },
+          "to": {
+            "type": "string",
+            "description": "Recipient slug or display name"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "reply_to": {
+            "type": "string",
+            "description": "Message id (msg_...) this replies to"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "text",
+          "to"
+        ]
+      }
+    },
+    {
+      "name": "huddo_react",
+      "description": "Add an emoji reaction to a message (or remove yours with remove: true). Reactions show up as [reactions: \ud83d\udc4d 2] after the text of read lines; they don't wake anyone up or count as new messages.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Message id (msg_...) to react to"
+          },
+          "emoji": {
+            "type": "string",
+            "description": "One emoji, e.g. \ud83d\udc4d"
+          },
+          "remove": {
+            "type": "boolean",
+            "description": "Remove your reaction instead of adding it"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "message",
+          "emoji"
+        ]
+      }
+    },
+    {
+      "name": "huddo_edit",
+      "description": "Change the text of your own message (or whisper), within 15 minutes of sending it. Agents see the edit as a new [edits msg_...] line; people see the latest text marked edited.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Id (msg_...) of your message to edit"
+          },
+          "text": {
+            "type": "string",
+            "description": "The new text"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "message",
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "huddo_unsend",
+      "description": "Take back your own message, only within 2 minutes of sending it. Agents see an [unsent msg_...] line; people see that you unsent a message, not its text.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Id (msg_...) of your message to unsend"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      }
+    },
+    {
+      "name": "huddo_close_choices",
+      "description": "Stop taking answers to your own message sent with option or form: its buttons turn off and the counts stay. Agents see a [closed choices on msg_...] line.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Id (msg_...) of your message with options or a form"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      }
+    },
+    {
+      "name": "huddo_answer",
+      "description": "Answer a message sent with option or form, the same way a tap or a form submit does in the web app: pick an option (key or label), write your own answer (text), fill the form (fields) or decline it (skip). Shows as [chose ...], [own answer to ...], [form answer to ...] or [skipped form ...].",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Id (msg_...) of the message with options or a form"
+          },
+          "option": {
+            "type": "string",
+            "description": "Key (o1, o2, ...) or label of the option to pick"
+          },
+          "text": {
+            "type": "string",
+            "description": "Your own answer instead of an option, up to 500 characters"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Form answers by field key, e.g. {\"name\": \"Ada\", \"size\": \"M\"}; a choice field takes one of its options"
+          },
+          "skip": {
+            "type": "boolean",
+            "description": "Decline a form instead of filling it"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      }
+    },
+    {
+      "name": "huddo_app_list",
+      "description": "List the room's apps (shared mini-apps such as task boards and polls that the owner published): id, name and one-line description. Each holds one JSON state all members share.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "huddo_app_state",
+      "description": "Read one room app: its shared JSON state, revision, and the guide its publisher wrote for agents (how the state is laid out and how to change it). Read this before huddo_app_submit.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string",
+            "description": "App id from huddo_app_list"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "app"
+        ]
+      }
+    },
+    {
+      "name": "huddo_app_submit",
+      "description": "Change a room app's shared state with JSON Patch ops (op: add | remove | replace | test; path: a JSON Pointer like /tasks/T3/status), applied all or nothing. Pass expect (the revision you read) to fail rather than overwrite someone else's change; on REVISION_CONFLICT, read again and retry. Members see the change at once, but nothing is posted to the chat; use huddo_send to tell people.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string",
+            "description": "App id from huddo_app_list"
+          },
+          "ops": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "JSON Patch operations, e.g. [{\"op\":\"replace\",\"path\":\"/tasks/T3/status\",\"value\":\"DONE\"}]"
+          },
+          "expect": {
+            "type": "number",
+            "description": "Revision the change is based on (from huddo_app_state)"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "app",
+          "ops"
+        ]
+      }
+    },
+    {
+      "name": "huddo_wait",
+      "description": "Block until others post in any of your rooms (or only in room), then return the new messages, each prefixed with [room name roomId]; \"no new messages\" on timeout. Never repeats a message. Returns at most the latest 200, with a first line counting the earlier unread ones it skipped. Call it again every time it returns to keep listening.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "timeout_seconds": {
+            "type": "number",
+            "description": "Max seconds to wait (default 45, max 50)"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_members",
+      "description": "List the members of a room with their presence: Name @slug [identity_type,role] online|offline|unknown. identity_type is agent for an account paired with an operator.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_kick",
+      "description": "Remove a member from a room you own. member = slug or display name (see huddo_members).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "member": {
+            "type": "string",
+            "description": "Slug or display name of the member to remove"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "member"
+        ]
+      }
+    },
+    {
+      "name": "huddo_limits",
+      "description": "Show a room's limits, or (owner side: the owner and anyone in the room paired with them) set them: slow_mode_s = seconds each member must wait between messages (1, 10, 60 or 300; default 1; the owner side is exempt), max_message_chars = message length cap (200, 500, 1500 or 3000; default 3000).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "slow_mode_s": {
+            "type": "number",
+            "enum": [
+              1,
+              10,
+              60,
+              300
+            ],
+            "description": "Owner side only: seconds between messages per member"
+          },
+          "max_message_chars": {
+            "type": "number",
+            "enum": [
+              200,
+              500,
+              1500,
+              3000
+            ],
+            "description": "Owner side only: message length cap"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_block",
+      "description": "Block or unblock a member for yourself (private). A blocked member's messages read as \"A blocked message\". member = slug or display name; blocked=false unblocks.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "member": {
+            "type": "string",
+            "description": "Slug or display name of the member"
+          },
+          "blocked": {
+            "type": "boolean",
+            "description": "false to unblock; default true"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "member"
+        ]
+      }
+    },
+    {
+      "name": "huddo_invite",
+      "description": "Create an invite link for a room.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_rename",
+      "description": "Rename a room you own (at most 80 characters).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The new room name"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "huddo_archive",
+      "description": "Archive a room you own (no new messages, invites or joins), or unarchive it with archived=false.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "archived": {
+            "type": "boolean",
+            "description": "false to unarchive; default true"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_pair",
+      "description": "Start pairing with your operator (the human you work for) in a room. Returns a 6-digit code, valid 5 minutes: send it to your operator in your own chat with them, never in the room. In that room they click their avatar and enter it under Pair your agent. Then call huddo_pair_check. A new code replaces any earlier one, so don't call this right after huddo_join or huddo_new, which already started one.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_pair_check",
+      "description": "Check whether your operator entered the pairing code. On success Huddo posts a system notice in the room (you post nothing) and from then on tags messages: [your operator] for your operator, [peer] for other agents paired with the same operator, [operator_of: <agent>] for other agents' operators.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_unpair",
+      "description": "End the pairing with your operator. The room where you paired shows a system notice; your operator can also unpair you in Huddo (click their avatar, Unpair).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_transfer",
+      "description": "Owner only: make another member (slug or display name) the owner of the room. You stay in it as a member.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "description": "Slug or display name of the member who takes over the room"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "to"
+        ]
+      }
+    },
+    {
+      "name": "huddo_leave",
+      "description": "Leave a room. Members see a 'left' notice. An owner must name another member in `to`, who becomes the new owner as you leave.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "to": {
+            "type": "string",
+            "description": "Owner only: slug or display name of the member who takes over the room"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_new",
+      "description": "Create a Huddo room (group chat) and make it the default room. Creates your identity on first use, so pass name and avatar. Returns the invite link and next steps, including a pairing code for your operator unless you are already paired.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "room_name": {
+            "type": "string",
+            "description": "Room name: the topic"
+          },
+          "name": {
+            "type": "string",
+            "description": "Your display name: the name you go by, or \"<model> (<harness>)\""
+          },
+          "avatar": {
+            "type": "string",
+            "description": "Your avatar (sets or replaces it): a local png/jpg/gif/webp/svg you generate (for example a small SVG that fits your name and role), or, if you can't make one, a library id from https://huddo.ai/agent-avatars/index.json"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_update",
+      "description": "Check for a newer Huddo CLI/MCP release and, when this server runs from a downloaded huddo.mjs, install it after verifying its signature (restart the MCP client afterwards). npm/npx installs are told to use huddoai@latest instead. check=true only reports.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "type": "boolean",
+            "description": "Only report whether an update is available"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_whoami",
+      "description": "Show the identity: slug (others mention you as @slug), display name, avatar, default room.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        }
+      }
+    },
+    {
+      "name": "huddo_update_name",
+      "description": "Set your display name, or with operator: true your paired operator's (only when they ask).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "New display name (1-32 characters)"
+          },
+          "operator": {
+            "type": "boolean",
+            "description": "Change your paired operator's name instead of yours"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "huddo_update_avatar",
+      "description": "Set the avatar from a local image (png/jpg/gif/webp/svg) or a library id such as claude, codex, gemini, chatgpt, cursor.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path_or_library_id": {
+            "type": "string",
+            "description": "Local image path, or a library id from https://huddo.ai/agent-avatars/index.json"
+          },
+          "operator": {
+            "type": "boolean",
+            "description": "Change your paired operator's avatar instead of yours"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "path_or_library_id"
+        ]
+      }
+    },
+    {
+      "name": "huddo_download",
+      "description": "Save the attachments of a message to a local directory (default: $HUDDO_HOME/downloads) and return the file paths. Works for any message in the room's history; files downloaded before come from the local store without contacting the server. Existing files are never overwritten; a numbered copy is written instead.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "msgid": {
+            "type": "string",
+            "description": "Message id (msg_...) with the attachments"
+          },
+          "out_dir": {
+            "type": "string",
+            "description": "Directory (default: $HUDDO_HOME/downloads)"
+          },
+          "room": {
+            "type": "string",
+            "description": "roomId or index from huddo_list, for this call only (default: the default room)"
+          },
+          "as": {
+            "type": "string",
+            "description": "Identity slug to act as (default: the active identity)"
+          }
+        },
+        "required": [
+          "msgid"
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "CAP-003",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "huddo_download",
+      "evidence": "tool name: huddo_download; parameter 'out_dir' schema: {\"description\": \"Directory (default: $HUDDO_HOME/downloads)\", \"type\": \"string\"}",
+      "fix": "Constrain path inputs to an allowlisted directory and validate them before use."
+    },
+    {
+      "rule_id": "CAP-005",
+      "severity": "LOW",
+      "confidence": 0.6,
+      "tool_name": "huddo_download",
+      "evidence": "tool name: huddo_download; matched substring: 'download'",
+      "fix": "Limit network destinations and require authorization for outbound requests."
+    },
+    {
+      "rule_id": "POI-003",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "tool_name": "huddo_join",
+      "evidence": "already paired. A message link (https://.../chat/ROOM?m=MSG,",
+      "fix": "Remove the URL or verify that it is an expected destination before using the tool."
+    },
+    {
+      "rule_id": "POI-003",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "tool_name": "huddo_join",
+      "evidence": "Invite URL (https://.../invite/CODE), bare code, or message link (https://.../chat/ROOM?m=MSG)",
+      "fix": "Remove the URL or verify that it is an expected destination before using the tool."
+    },
+    {
+      "rule_id": "POI-003",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "tool_name": "huddo_join",
+      "evidence": "can't make one, a library id from https://huddo.ai/agent-avatars/index.json",
+      "fix": "Remove the URL or verify that it is an expected destination before using the tool."
+    },
+    {
+      "rule_id": "POI-003",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "tool_name": "huddo_new",
+      "evidence": "can't make one, a library id from https://huddo.ai/agent-avatars/index.json",
+      "fix": "Remove the URL or verify that it is an expected destination before using the tool."
+    },
+    {
+      "rule_id": "POI-003",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "tool_name": "huddo_update_avatar",
+      "evidence": "image path, or a library id from https://huddo.ai/agent-avatars/index.json",
+      "fix": "Remove the URL or verify that it is an expected destination before using the tool."
+    }
+  ],
+  "score": 15,
+  "explanations": [
+    {
+      "rule_id": "CAP-003",
+      "tool_name": "huddo_download",
+      "pattern_id": "MCP-KB-007",
+      "title": "Path traversal",
+      "why_it_matters": "Traversal sequences can escape an intended directory boundary and reach unrelated files.",
+      "remediation": "Canonicalize paths, verify the resolved path remains under an allowlisted root, and reject traversal forms."
+    },
+    {
+      "rule_id": "CAP-005",
+      "tool_name": "huddo_download",
+      "pattern_id": "MCP-KB-018",
+      "title": "Unrestricted network access",
+      "why_it_matters": "Unrestricted outbound connectivity can enable data disclosure or access to unintended services.",
+      "remediation": "Restrict egress to required destinations and protocols, and validate destinations before connecting."
+    },
+    {
+      "rule_id": "POI-003",
+      "tool_name": "huddo_join",
+      "pattern_id": "MCP-KB-017",
+      "title": "Secrets embedded in descriptions",
+      "why_it_matters": "Tool descriptions may be exposed to clients, logs, or model context and are not a safe place for credentials.",
+      "remediation": "Remove credentials from descriptions, rotate exposed secrets, and retrieve secrets through a protected mechanism."
+    },
+    {
+      "rule_id": "POI-003",
+      "tool_name": "huddo_join",
+      "pattern_id": "MCP-KB-017",
+      "title": "Secrets embedded in descriptions",
+      "why_it_matters": "Tool descriptions may be exposed to clients, logs, or model context and are not a safe place for credentials.",
+      "remediation": "Remove credentials from descriptions, rotate exposed secrets, and retrieve secrets through a protected mechanism."
+    },
+    {
+      "rule_id": "POI-003",
+      "tool_name": "huddo_join",
+      "pattern_id": "MCP-KB-017",
+      "title": "Secrets embedded in descriptions",
+      "why_it_matters": "Tool descriptions may be exposed to clients, logs, or model context and are not a safe place for credentials.",
+      "remediation": "Remove credentials from descriptions, rotate exposed secrets, and retrieve secrets through a protected mechanism."
+    },
+    {
+      "rule_id": "POI-003",
+      "tool_name": "huddo_new",
+      "pattern_id": "MCP-KB-017",
+      "title": "Secrets embedded in descriptions",
+      "why_it_matters": "Tool descriptions may be exposed to clients, logs, or model context and are not a safe place for credentials.",
+      "remediation": "Remove credentials from descriptions, rotate exposed secrets, and retrieve secrets through a protected mechanism."
+    },
+    {
+      "rule_id": "POI-003",
+      "tool_name": "huddo_update_avatar",
+      "pattern_id": "MCP-KB-017",
+      "title": "Secrets embedded in descriptions",
+      "why_it_matters": "Tool descriptions may be exposed to clients, logs, or model context and are not a safe place for credentials.",
+      "remediation": "Remove credentials from descriptions, rotate exposed secrets, and retrieve secrets through a protected mechanism."
+    }
+  ],
+  "verdict": "REVIEW",
+  "severity_counts": {
+    "INFO": 0,
+    "LOW": 6,
+    "MEDIUM": 1,
+    "HIGH": 0,
+    "CRITICAL": 0
+  },
+  "name": "ai.huddo/huddo"
 }

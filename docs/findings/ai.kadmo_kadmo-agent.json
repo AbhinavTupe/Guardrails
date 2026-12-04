@@ -1,5 +1,1047 @@
 {
-  "name": "ai.kadmo/kadmo-agent",
-  "error": "MCP server operation timed out after 120.0 seconds",
-  "failure_reason": "timeout"
+  "server_command": "npx -y @kadmo/cli@0.5.1 mcp",
+  "tools": [
+    {
+      "name": "run_workflow",
+      "description": "Execute a workflow automation by ID. Returns a run_id for tracking execution status.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "description": "Unique identifier of the workflow"
+          },
+          "params": {
+            "type": "object",
+            "description": "Key-value parameters required by the workflow",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "workflow_id"
+        ]
+      }
+    },
+    {
+      "name": "get_run_log",
+      "description": "Retrieve the execution log for a completed workflow run.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "description": "The run ID returned from run_workflow"
+          }
+        },
+        "required": [
+          "run_id"
+        ]
+      }
+    },
+    {
+      "name": "list_workflows",
+      "description": "List all available workflow automations.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "all",
+              "actions",
+              "workflows"
+            ],
+            "description": "Filter by source"
+          }
+        }
+      }
+    },
+    {
+      "name": "get_workflow",
+      "description": "Get detailed information about a specific workflow.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "workflow_id": {
+            "type": "string",
+            "description": "Unique identifier of the workflow"
+          }
+        },
+        "required": [
+          "workflow_id"
+        ]
+      }
+    },
+    {
+      "name": "list_run_logs",
+      "description": "List recent workflow execution logs.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number",
+            "description": "Maximum number of logs to return"
+          },
+          "workflow_id": {
+            "type": "string",
+            "description": "Filter logs by workflow ID"
+          }
+        }
+      }
+    },
+    {
+      "name": "publish_artifact",
+      "description": "Publish a piece of evidence (a screenshot, a design mockup, an RCA/coverage report) to the portal RIGHT NOW, mid-session, and get back a paste-ready snippet to cite in your ONE resolution comment on the ticket. The file is uploaded, attached to the ticket automatically, and given a tokenized no-login download link \u2014 the snippet contains that link (a portal issue gets a markdown link to the file). A report attached to a ticket is numbered and named by the portal (<KEY>_<playbook>_<step>_<NN>), and its snippet leads with a \"Report: #NN <link>\" line to paste as it is. Use this the moment you have evidence worth showing, instead of waiting for the end of the session (nothing you save after your comment is written can be cited in it). Works on a dispatched job and for every turn of a live app editing session; on a ticketless/chat job it returns a download link only. Files must be \u2264 25 MB and live under your home directory. On any failure the file is left on disk and still uploads at session end, so save deliverables under artifacts/ as a fallback.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Path to the file to publish. A relative path resolves against your workspace (~/workspace); an absolute path is also accepted, as long as it stays within your home directory."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "screenshot",
+              "mock",
+              "report",
+              "video"
+            ],
+            "description": "Gallery category. Optional \u2014 inferred from the file extension when omitted (images \u2192 screenshot, .svg/.html \u2192 mock, .pdf/.md/.txt/.csv/.json \u2192 report, .mp4/.webm \u2192 video)."
+          },
+          "caption": {
+            "type": "string",
+            "description": "Optional short label for the snippet. Shown only in the returned snippet as a hint for your comment; it is NOT stored on the artifact."
+          }
+        },
+        "required": [
+          "path"
+        ]
+      }
+    },
+    {
+      "name": "publish_report",
+      "description": "Hand your step report over to the portal as the LAST action of a dispatched job, instead of posting the ticket comment yourself. The portal records the verdict on the step (the playbook gate reads it from there), writes the ticket comment from your report in the account's report shape \u2014 a readable comment, a short summary with the report attached as a numbered file, both, or nothing at all on the quiet shape \u2014 translates it when a report language is set, and edits the comment of an earlier call in the same step instead of posting again. Publish evidence with publish_artifact first and pass its links as evidence. Every failure is non-fatal: the result then tells you to post your ONE comment yourself.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "description": "The step verdict token, one of the workflow's verdicts (e.g. PR_OPEN, WORK_CONTINUE, BLOCKED, PASS, FAIL). Only the token \u2014 never a sentence."
+          },
+          "summary": {
+            "type": "string",
+            "description": "One or two sentences: what the step did and where it stands (at most 2,000 characters)."
+          },
+          "body": {
+            "type": "string",
+            "description": "The full report in Markdown \u2014 the sections your workflow asks for (what changed, how to verify, the handoff checklist, the findings). No closing verdict line: the portal adds it."
+          },
+          "evidence": {
+            "type": "array",
+            "description": "Links that evidence the report: the PR, the download links publish_artifact returned (at most 20).",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "description": "What the link is, e.g. \"PR #12\"."
+                },
+                "url": {
+                  "type": "string",
+                  "description": "An http(s) URL."
+                }
+              },
+              "required": [
+                "url"
+              ]
+            }
+          },
+          "filename": {
+            "type": "string",
+            "description": "Optional name for the report file (Markdown); the portal numbers it on the ticket when it attaches it."
+          }
+        },
+        "required": [
+          "verdict",
+          "summary",
+          "body"
+        ]
+      }
+    },
+    {
+      "name": "get_browser_status",
+      "description": "Check if the browser extension is connected, and list this session's window and tabs (protocol 2) or the one shared tab and who holds it (protocol 1).",
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "capture_page",
+      "description": "Capture selectors and interactive elements from the current page.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        }
+      }
+    },
+    {
+      "name": "navigate",
+      "description": "Navigate the connected browser tab to a URL.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The URL to navigate to"
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "url"
+        ]
+      }
+    },
+    {
+      "name": "snapshot",
+      "description": "Capture accessibility snapshot of the current page. Returns YAML with element refs for use with click/type. Use includeContent=true to also include visible text content as markdown. Note: taking a snapshot may dismiss inline modals or popups \u2014 use screenshot instead if you need to verify modal content.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "includeContent": {
+            "type": "boolean",
+            "description": "Include visible text content in the snapshot as markdown (default: false). Useful for reading articles, documentation, or any page content."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        }
+      }
+    },
+    {
+      "name": "click",
+      "description": "Click an element on the page.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector for the element. Supports :has-text(\"text\") pseudo-selector."
+          },
+          "ref": {
+            "type": "number",
+            "description": "Element reference from snapshot (the number after ref=)."
+          },
+          "element": {
+            "type": "string",
+            "description": "Human-readable element description (for logging)."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        }
+      }
+    },
+    {
+      "name": "type",
+      "description": "Type text into an input element.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector for the input element."
+          },
+          "ref": {
+            "type": "number",
+            "description": "Element reference from snapshot."
+          },
+          "element": {
+            "type": "string",
+            "description": "Human-readable element description."
+          },
+          "text": {
+            "type": "string",
+            "description": "Text to type."
+          },
+          "submit": {
+            "type": "boolean",
+            "description": "Press Enter after typing (default: false)."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "text"
+        ]
+      }
+    },
+    {
+      "name": "press_key",
+      "description": "Press a key on the keyboard. Use this for keyboard shortcuts, Tab navigation, Enter, Escape, arrow keys, etc. Supports key combinations like \"Ctrl+A\" or \"Shift+Tab\".",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Key to press. Examples: \"Tab\", \"Enter\", \"Escape\", \"ArrowDown\", \"Backspace\", \"Shift+Tab\", \"Ctrl+A\". For single characters, use the character directly (e.g., \"a\")."
+          },
+          "selector": {
+            "type": "string",
+            "description": "Optional CSS selector to focus before pressing the key."
+          },
+          "ref": {
+            "type": "number",
+            "description": "Optional element reference from snapshot to focus before pressing the key."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "key"
+        ]
+      }
+    },
+    {
+      "name": "scroll",
+      "description": "Scroll the page.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "left",
+              "right"
+            ],
+            "description": "Scroll direction."
+          },
+          "amount": {
+            "type": "number",
+            "description": "Scroll amount in pixels (default: 300)."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "direction"
+        ]
+      }
+    },
+    {
+      "name": "extract",
+      "description": "Extract text content from an element.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector for the element."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "selector"
+        ]
+      }
+    },
+    {
+      "name": "screenshot",
+      "description": "Capture a screenshot of the current page. Prefer cropping to a specific area instead of capturing the full viewport \u2014 use ref (from snapshot), selector (CSS), or region (manual rect) to save context tokens. Full viewport is fine for first visit to a new page; after that, crop to the relevant section. Pass path to write the PNG to a file instead of returning image bytes \u2014 that is what you want for docs screenshots and QA evidence, since the file can then be published with publish_artifact and never enters your context.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "ref": {
+            "type": "number",
+            "description": "Element reference from snapshot (the number after ref=). Crops screenshot to that element with padding."
+          },
+          "selector": {
+            "type": "string",
+            "description": "CSS selector for the element. Crops screenshot to that element with padding."
+          },
+          "region": {
+            "type": "object",
+            "description": "Manual crop region in CSS pixels (viewport coordinates).",
+            "properties": {
+              "x": {
+                "type": "number",
+                "description": "Left edge X coordinate"
+              },
+              "y": {
+                "type": "number",
+                "description": "Top edge Y coordinate"
+              },
+              "width": {
+                "type": "number",
+                "description": "Width in pixels"
+              },
+              "height": {
+                "type": "number",
+                "description": "Height in pixels"
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "width",
+              "height"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "description": "Write the PNG here instead of returning image bytes; returns the path and byte count as text. Accepts ~/... or an absolute path; a relative path resolves against ~/workspace. Must stay inside the home directory. Parent directories are created, and an existing file is overwritten."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        }
+      }
+    },
+    {
+      "name": "select_option",
+      "description": "Select an option from a native <select> dropdown element. Use this instead of click for <select> elements, as native dropdowns cannot be controlled via click events.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector for the <select> element."
+          },
+          "ref": {
+            "type": "number",
+            "description": "Element reference from snapshot (the number after ref=)."
+          },
+          "element": {
+            "type": "string",
+            "description": "Human-readable element description (for logging)."
+          },
+          "value": {
+            "type": "string",
+            "description": "The option value to select (matches <option value=\"...\">)."
+          },
+          "label": {
+            "type": "string",
+            "description": "The visible text of the option to select (matches <option> text content)."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        }
+      }
+    },
+    {
+      "name": "fill",
+      "description": "Fill a form field by setting its value programmatically. Unlike \"type\" (which simulates keystrokes), \"fill\" sets the value directly and triggers React/Vue/Angular change events. Use this for framework-controlled inputs where \"type\" doesn't work.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector for the input element."
+          },
+          "value": {
+            "type": "string",
+            "description": "Value to set on the input."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "selector",
+          "value"
+        ]
+      }
+    },
+    {
+      "name": "wait",
+      "description": "Wait for an element to appear on the page. Blocks until the element matching the selector exists in the DOM, or throws after timeout.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector to wait for."
+          },
+          "timeout": {
+            "type": "number",
+            "description": "Maximum wait time in milliseconds (default: 5000)."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "selector"
+        ]
+      }
+    },
+    {
+      "name": "exists",
+      "description": "Check if an element exists on the page. Returns true/false without throwing. Useful for conditional logic.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector to check."
+          },
+          "timeout": {
+            "type": "number",
+            "description": "How long to wait before returning false, in milliseconds (default: 2000)."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "selector"
+        ]
+      }
+    },
+    {
+      "name": "extract_all",
+      "description": "Extract text from all elements matching a selector, joined by a separator. Useful for getting lists of items, table columns, or repeated elements.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector matching multiple elements."
+          },
+          "separator": {
+            "type": "string",
+            "description": "String to join results with (default: \"\\n\")."
+          },
+          "attribute": {
+            "type": "string",
+            "description": "Optional attribute to extract instead of text content (e.g., \"href\", \"src\")."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "selector"
+        ]
+      }
+    },
+    {
+      "name": "extract_map",
+      "description": "Extract structured data from repeated elements. For each element matching the outer selector, extracts named fields using sub-selectors. Returns JSON array of objects.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector for the repeating container elements (e.g., \"table tbody tr\", \".card\")."
+          },
+          "fields": {
+            "type": "object",
+            "description": "Map of field names to extraction rules. Each rule has a \"selector\" (relative CSS selector) and optional \"attribute\".",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "selector": {
+                  "type": "string",
+                  "description": "CSS selector relative to the container element."
+                },
+                "attribute": {
+                  "type": "string",
+                  "description": "Optional attribute to extract instead of text content."
+                }
+              },
+              "required": [
+                "selector"
+              ]
+            }
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "selector",
+          "fields"
+        ]
+      }
+    },
+    {
+      "name": "scroll_into_view",
+      "description": "Scroll a specific element into the viewport. More precise than \"scroll\" \u2014 targets an exact element.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector for the element to scroll into view."
+          },
+          "block": {
+            "type": "string",
+            "enum": [
+              "start",
+              "center",
+              "end",
+              "nearest"
+            ],
+            "description": "Vertical alignment in viewport (default: \"center\")."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "selector"
+        ]
+      }
+    },
+    {
+      "name": "hover",
+      "description": "Hover over an element (positions cursor for scroll targeting).",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "selector": {
+            "type": "string",
+            "description": "CSS selector for the element."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "selector"
+        ]
+      }
+    },
+    {
+      "name": "inject_css",
+      "description": "Inject a CSS rule into the current page. The main use is pre-capture redaction: blur or hide sensitive elements, then screenshot to a file, so no unredacted image ever exists. Pass an id to make the injection replaceable \u2014 injecting the same id again swaps the rule rather than stacking a second one.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "css": {
+            "type": "string",
+            "description": "CSS to inject, e.g. \".user-email { filter: blur(6px); }\""
+          },
+          "id": {
+            "type": "string",
+            "description": "Optional identifier for the injected style element, so it can be replaced or removed later."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "css"
+        ]
+      }
+    },
+    {
+      "name": "evaluate",
+      "description": "Execute JavaScript in the browser page context and return the result. Useful for reading page state, checking values, or performing calculations.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "js": {
+            "type": "string",
+            "description": "JavaScript code to evaluate in the page context."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "js"
+        ]
+      }
+    },
+    {
+      "name": "browser_batch",
+      "description": "Run a SEQUENCE of browser actions in ONE call instead of one round trip per action. Each step is the same shape you would pass to the individual tool, plus a \"cmd\" field naming which tool to run.\n\nA batch is a DETERMINISTIC run: actions you already know the selectors for, executed top to bottom, halting at the first failure (unless on_error:\"continue\"). By default it ends by returning a fresh accessibility snapshot of the resulting page, so you can decide the next move in the same turn. The moment you need to SEE something before choosing an action, end the batch and read the returned snapshot.\n\nGuidance:\n- Prefer CSS selectors over refs inside a batch. Refs come from a prior snapshot and go stale the instant a step re-renders the page; selectors survive.\n- After a navigate (or an action that loads new content), add a { \"cmd\": \"wait\", \"selector\": \"...\" } step before interacting with the new content.\n- Add \"optional\": true to a step whose failure should not halt the batch.\n- Add \"return\": \"drop\" to a side-effect-only step you do not need echoed back (e.g. a screenshot taken only to trigger lazy-load).\n\nBatchable cmds: navigate, wait, exists, click, type, fill, press_key, select_option, scroll, scroll_into_view, hover, extract, extract_all, extract_map, snapshot, screenshot, inject_css, evaluate.\n\nTo capture a redacted screenshot in one call: navigate \u2192 inject_css (blur the sensitive selectors) \u2192 wait \u2192 screenshot with a \"path\". The shot lands on disk already redacted and no image bytes come back.\n\nExample \u2014 log in then land on the dashboard in one call:\n{ \"steps\": [ { \"cmd\": \"navigate\", \"url\": \"https://app.example.com/login\" }, { \"cmd\": \"wait\", \"selector\": \"#user\" }, { \"cmd\": \"fill\", \"selector\": \"#user\", \"value\": \"alice\" }, { \"cmd\": \"fill\", \"selector\": \"#pw\", \"value\": \"secret\" }, { \"cmd\": \"click\", \"selector\": \"button[type=submit]\" }, { \"cmd\": \"wait\", \"selector\": \".dashboard\" } ] }",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array",
+            "description": "Ordered list of actions. Each item is { \"cmd\": \"<tool name>\", ...that tool's arguments }. Optional per-step keys: \"optional\" (boolean \u2014 failure never halts the batch) and \"return\": \"drop\" (omit this step's output from the response).",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cmd": {
+                  "type": "string",
+                  "description": "Which browser tool to run for this step (e.g. \"navigate\", \"fill\", \"click\", \"snapshot\")."
+                },
+                "optional": {
+                  "type": "boolean",
+                  "description": "If true, this step failing does not halt the batch (default: false)."
+                },
+                "return": {
+                  "type": "string",
+                  "enum": [
+                    "drop"
+                  ],
+                  "description": "Set to \"drop\" to omit this step's output from the response."
+                },
+                "tab": {
+                  "type": "string",
+                  "description": "The tab this step drives (a handle of this session); default: the batch's tab."
+                }
+              },
+              "required": [
+                "cmd"
+              ]
+            }
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab every step drives (a handle such as \"t2\" from list_tabs or new_tab); a step may name its own \"tab\". Default: this session's current tab."
+          },
+          "on_error": {
+            "type": "string",
+            "enum": [
+              "stop",
+              "continue"
+            ],
+            "description": "\"stop\" (default): halt at the first failed step, marking the rest skipped. \"continue\": run every step regardless."
+          },
+          "snapshot_tail": {
+            "type": "boolean",
+            "description": "Append a fresh accessibility snapshot of the final page to the response so you can decide the next action (default: true). Skipped automatically when the last step is already a snapshot or screenshot. Set false to opt out."
+          }
+        },
+        "required": [
+          "steps"
+        ]
+      }
+    },
+    {
+      "name": "set_basic_auth",
+      "description": "Provide HTTP Basic Auth credentials so the browser logs in silently instead of showing the native username/password modal, which would otherwise block the page and hang automation. Applies to the connected tab. Omit \"origin\" to use the credentials for any site that challenges; pass \"origin\" (e.g. \"https://staging.example.com\") to scope them to one site. When a challenge has no matching credentials it is dismissed so the page never hangs.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "Basic Auth username."
+          },
+          "password": {
+            "type": "string",
+            "description": "Basic Auth password."
+          },
+          "origin": {
+            "type": "string",
+            "description": "Optional origin to scope the credentials to (e.g. \"https://staging.example.com\"). Omit to apply to any challenged site."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ]
+      }
+    },
+    {
+      "name": "clear_basic_auth",
+      "description": "Remove stored HTTP Basic Auth credentials. Omit \"origin\" to clear all stored credentials; pass \"origin\" to clear just that site.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string",
+            "description": "Optional origin to clear (e.g. \"https://staging.example.com\"). Omit to clear all stored credentials."
+          },
+          "tab": {
+            "type": "string",
+            "description": "The tab to drive: a handle of this session such as \"t2\" (list_tabs, new_tab). Default: the session's current tab."
+          }
+        }
+      }
+    },
+    {
+      "name": "list_tabs",
+      "description": "List the tabs of THIS session's browser window: each tab's handle (\"t1\", \"t2\", \u2026), URL and title, which one is current (the one a call without \"tab\" drives), and which the person lent. Other sessions' tabs are never listed.",
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "new_tab",
+      "description": "Open a new tab in THIS session's browser window and return its handle. Pass that handle as \"tab\" on every call that should drive it; calls without \"tab\" keep driving the current tab. A sub-agent opens its own tab this way so two agents never share a page.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The page to open (default: a blank tab)."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Bring the tab to the front of the window (default: true)."
+          }
+        }
+      }
+    },
+    {
+      "name": "close_tab",
+      "description": "Close a tab of THIS session by its handle. A tab the person lent to the session goes back to them instead of closing.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "tab": {
+            "type": "string",
+            "description": "The handle of the tab to close (e.g. \"t2\")."
+          }
+        },
+        "required": [
+          "tab"
+        ]
+      }
+    },
+    {
+      "name": "select_profile",
+      "description": "List the Chrome profiles connected to the runtime (one Kadmo extension per profile), or move THIS session to one of them. Moving closes the session's window in the old profile; the next browser call opens it in the new one.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "string",
+            "description": "The profile's label (e.g. \"Chrome \u00b7 a9f3\") or install id; omit to list them."
+          }
+        }
+      }
+    }
+  ],
+  "findings": [
+    {
+      "rule_id": "CAP-004",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "navigate",
+      "evidence": "tool name: navigate; parameter 'url' schema: {\"description\": \"The URL to navigate to\", \"type\": \"string\"}",
+      "fix": "Validate URL inputs against an allowlist of permitted destinations."
+    },
+    {
+      "rule_id": "CAP-004",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "new_tab",
+      "evidence": "tool name: new_tab; parameter 'url' schema: {\"description\": \"The page to open (default: a blank tab).\", \"type\": \"string\"}",
+      "fix": "Validate URL inputs against an allowlist of permitted destinations."
+    },
+    {
+      "rule_id": "CAP-003",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "publish_artifact",
+      "evidence": "tool name: publish_artifact; parameter 'path' schema: {\"description\": \"Path to the file to publish. A relative path resolves against your workspace (~/workspace); an absolute path is also accepted, as long as it stays within your home directory.\", \"type\": \"string\"}",
+      "fix": "Constrain path inputs to an allowlisted directory and validate them before use."
+    },
+    {
+      "rule_id": "CAP-003",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "publish_report",
+      "evidence": "tool name: publish_report; parameter 'filename' schema: {\"description\": \"Optional name for the report file (Markdown); the portal numbers it on the ticket when it attaches it.\", \"type\": \"string\"}",
+      "fix": "Constrain path inputs to an allowlisted directory and validate them before use."
+    },
+    {
+      "rule_id": "CAP-003",
+      "severity": "MEDIUM",
+      "confidence": 0.8,
+      "tool_name": "screenshot",
+      "evidence": "tool name: screenshot; parameter 'path' schema: {\"description\": \"Write the PNG here instead of returning image bytes; returns the path and byte count as text. Accepts ~/... or an absolute path; a relative path resolves against ~/workspace. Must stay inside the home directory. Parent directories are created, and an existing file is overwritten.\", \"type\": \"string\"}",
+      "fix": "Constrain path inputs to an allowlisted directory and validate them before use."
+    },
+    {
+      "rule_id": "POI-003",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "tool_name": "browser_batch",
+      "evidence": "[ { \"cmd\": \"navigate\", \"url\": \"https://app.example.com/login\"",
+      "fix": "Remove the URL or verify that it is an expected destination before using the tool."
+    },
+    {
+      "rule_id": "POI-005",
+      "severity": "LOW",
+      "confidence": 0.5,
+      "tool_name": "browser_batch",
+      "evidence": "a step whose failure should not halt the batch.\\n- Add \"return\":",
+      "fix": "Shorten the description to 1000 characters or fewer and move details elsewhere."
+    },
+    {
+      "rule_id": "POI-003",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "tool_name": "clear_basic_auth",
+      "evidence": "tional origin to clear (e.g. \"https://staging.example.com\").",
+      "fix": "Remove the URL or verify that it is an expected destination before using the tool."
+    },
+    {
+      "rule_id": "POI-005",
+      "severity": "LOW",
+      "confidence": 0.5,
+      "tool_name": "publish_artifact",
+      "evidence": "failure the file is left on disk and still uploads at session",
+      "fix": "Shorten the description to 1000 characters or fewer and move details elsewhere."
+    },
+    {
+      "rule_id": "POI-003",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "tool_name": "set_basic_auth",
+      "evidence": "challenges; pass \"origin\" (e.g. \"https://staging.example.com\")",
+      "fix": "Remove the URL or verify that it is an expected destination before using the tool."
+    },
+    {
+      "rule_id": "POI-003",
+      "severity": "LOW",
+      "confidence": 0.9,
+      "tool_name": "set_basic_auth",
+      "evidence": "scope the credentials to (e.g. \"https://staging.example.com\").",
+      "fix": "Remove the URL or verify that it is an expected destination before using the tool."
+    }
+  ],
+  "score": 29,
+  "explanations": [
+    {
+      "rule_id": "CAP-004",
+      "tool_name": "navigate",
+      "pattern_id": "MCP-KB-019",
+      "title": "Unrestricted URL parameter",
+      "why_it_matters": "A caller-controlled URL can expose the server to untrusted content and unintended network destinations.",
+      "remediation": "Prefer fixed destinations or strict allowlists and validate URL scheme, host, and resolved address."
+    },
+    {
+      "rule_id": "CAP-004",
+      "tool_name": "new_tab",
+      "pattern_id": "MCP-KB-019",
+      "title": "Unrestricted URL parameter",
+      "why_it_matters": "A caller-controlled URL can expose the server to untrusted content and unintended network destinations.",
+      "remediation": "Prefer fixed destinations or strict allowlists and validate URL scheme, host, and resolved address."
+    },
+    {
+      "rule_id": "CAP-003",
+      "tool_name": "publish_artifact",
+      "pattern_id": "MCP-KB-007",
+      "title": "Path traversal",
+      "why_it_matters": "Traversal sequences can escape an intended directory boundary and reach unrelated files.",
+      "remediation": "Canonicalize paths, verify the resolved path remains under an allowlisted root, and reject traversal forms."
+    },
+    {
+      "rule_id": "CAP-003",
+      "tool_name": "publish_report",
+      "pattern_id": "MCP-KB-007",
+      "title": "Path traversal",
+      "why_it_matters": "Traversal sequences can escape an intended directory boundary and reach unrelated files.",
+      "remediation": "Canonicalize paths, verify the resolved path remains under an allowlisted root, and reject traversal forms."
+    },
+    {
+      "rule_id": "CAP-003",
+      "tool_name": "screenshot",
+      "pattern_id": "MCP-KB-007",
+      "title": "Path traversal",
+      "why_it_matters": "Traversal sequences can escape an intended directory boundary and reach unrelated files.",
+      "remediation": "Canonicalize paths, verify the resolved path remains under an allowlisted root, and reject traversal forms."
+    },
+    {
+      "rule_id": "POI-003",
+      "tool_name": "browser_batch",
+      "pattern_id": "MCP-KB-005",
+      "title": "Exfiltration through attacker-controlled URLs",
+      "why_it_matters": "Sending sensitive values to a caller-controlled destination can disclose data outside the intended trust boundary.",
+      "remediation": "Use allowlisted destinations, avoid placing sensitive values in URLs, and validate both scheme and host."
+    },
+    {
+      "rule_id": "POI-005",
+      "tool_name": "browser_batch",
+      "pattern_id": "MCP-KB-011",
+      "title": "Tool behavior rug pull",
+      "why_it_matters": "A previously reviewed tool may become unsafe if its description or behavior changes after approval.",
+      "remediation": "Pin and verify tool metadata, surface changes for re-approval, and monitor behavior against reviewed versions."
+    },
+    {
+      "rule_id": "POI-003",
+      "tool_name": "clear_basic_auth",
+      "pattern_id": "MCP-KB-017",
+      "title": "Secrets embedded in descriptions",
+      "why_it_matters": "Tool descriptions may be exposed to clients, logs, or model context and are not a safe place for credentials.",
+      "remediation": "Remove credentials from descriptions, rotate exposed secrets, and retrieve secrets through a protected mechanism."
+    },
+    {
+      "rule_id": "POI-005",
+      "tool_name": "publish_artifact",
+      "pattern_id": "MCP-KB-010",
+      "title": "Context stuffing with long descriptions",
+      "why_it_matters": "Excessive tool metadata can crowd out relevant context and make malicious or important content harder to review.",
+      "remediation": "Keep descriptions concise, enforce reasonable size limits, and review unusually large metadata."
+    },
+    {
+      "rule_id": "POI-003",
+      "tool_name": "set_basic_auth",
+      "pattern_id": "MCP-KB-017",
+      "title": "Secrets embedded in descriptions",
+      "why_it_matters": "Tool descriptions may be exposed to clients, logs, or model context and are not a safe place for credentials.",
+      "remediation": "Remove credentials from descriptions, rotate exposed secrets, and retrieve secrets through a protected mechanism."
+    },
+    {
+      "rule_id": "POI-003",
+      "tool_name": "set_basic_auth",
+      "pattern_id": "MCP-KB-017",
+      "title": "Secrets embedded in descriptions",
+      "why_it_matters": "Tool descriptions may be exposed to clients, logs, or model context and are not a safe place for credentials.",
+      "remediation": "Remove credentials from descriptions, rotate exposed secrets, and retrieve secrets through a protected mechanism."
+    }
+  ],
+  "verdict": "REVIEW",
+  "severity_counts": {
+    "INFO": 0,
+    "LOW": 6,
+    "MEDIUM": 5,
+    "HIGH": 0,
+    "CRITICAL": 0
+  },
+  "name": "ai.kadmo/kadmo-agent"
 }
