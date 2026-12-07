@@ -2,14 +2,14 @@
 
 import re
 
-from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules._cap_common import (
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.rules._cap_common import (
     has_file_path_indicator,
     parameter_evidence,
     parameters,
 )
-from mcp_audit.rules._poi_common import description_texts
-from mcp_audit.rules.registry import register
+from mcp_guardaudit.rules._poi_common import description_texts
+from mcp_guardaudit.rules.registry import register
 
 NAME_INDICATORS = ("write", "delete", "remove", "unlink", "rmdir", "overwrite", "move")
 FILE_OPERATION = re.compile(

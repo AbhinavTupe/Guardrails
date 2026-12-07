@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import TypedDict
 
-from mcp_audit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
 
 BASELINE_FORMAT_VERSION = 1
 

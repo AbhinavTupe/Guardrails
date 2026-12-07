@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from mcp_audit.models import ToolInfo
-from mcp_audit.rules import load_all_rules, run_rules
+from mcp_guardaudit.models import ToolInfo
+from mcp_guardaudit.rules import load_all_rules, run_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 CASE_PATH = ROOT / "testbed" / "regression" / "false_positives.json"

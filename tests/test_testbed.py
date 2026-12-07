@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from mcp_audit.connector import enumerate_server
-from mcp_audit.rules import get_rule_category, load_all_rules, run_rules
+from mcp_guardaudit.connector import enumerate_server
+from mcp_guardaudit.rules import get_rule_category, load_all_rules, run_rules
 
 TESTBED = Path(__file__).parents[1] / "testbed"
 

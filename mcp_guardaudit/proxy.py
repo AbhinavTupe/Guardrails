@@ -12,8 +12,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO, TextIO
 
-from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules import load_all_rules, run_rules
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.rules import load_all_rules, run_rules
 
 SEVERITY_RANK = {
     Severity.INFO: 1,

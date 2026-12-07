@@ -1,4 +1,4 @@
-# mcp-audit: rules for AI coding agents
+# mcp-guardaudit: rules for AI coding agents
 
 Project: CLI that scans an MCP server and reports security risks with evidence.
 
@@ -7,7 +7,7 @@ Project: CLI that scans an MCP server and reports security risks with evidence.
 - Full type hints. No new dependency without asking.
 
 ## Design rules
-- One rule = one file in mcp_audit/rules/, a pure function: tool -> list[Finding]
+- One rule = one file in mcp_guardaudit/rules/, a pure function: tool -> list[Finding]
 - Finding fields: rule_id, severity, confidence, tool_name, evidence, fix
 - NEVER emit a finding without concrete evidence (exact text or schema field).
 - Modules stay independent: connector, rules, probes, scoring, report.

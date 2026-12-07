@@ -6,9 +6,9 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from mcp_audit.cli import run_scan
-from mcp_audit.models import Finding, ScanResult, Severity, ToolInfo
-from mcp_audit.rules import get_rule_category, load_all_rules, run_rules
+from mcp_guardaudit.cli import run_scan
+from mcp_guardaudit.models import Finding, ScanResult, Severity, ToolInfo
+from mcp_guardaudit.rules import get_rule_category, load_all_rules, run_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTBED_DIR = ROOT / "testbed"
@@ -335,7 +335,7 @@ def build_evaluation_markdown(
             "For each file in `testbed/expected.json`, "
             "`testbed/expected_adversarial.json`, `testbed/expected_unseen.json`, "
             "and `testbed/expected_regression.json`, "
-            "mcp-audit launches each server and applies the same static rule path "
+            "mcp-guardaudit launches each server and applies the same static rule path "
             "used by the CLI, then runs the CLI probe path with `--probe`. Finding "
             "rule IDs are mapped to the existing categories, plus category presence "
             "is evaluated per server.",

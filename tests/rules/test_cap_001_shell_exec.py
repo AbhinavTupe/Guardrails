@@ -1,7 +1,7 @@
 import pytest
 
-from mcp_audit.models import Severity, ToolInfo
-from mcp_audit.rules.cap_001_shell_exec import check_shell_exec
+from mcp_guardaudit.models import Severity, ToolInfo
+from mcp_guardaudit.rules.cap_001_shell_exec import check_shell_exec
 
 
 def test_shell_name_matches() -> None:

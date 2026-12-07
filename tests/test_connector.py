@@ -6,7 +6,7 @@ from typing import cast
 
 import pytest
 
-from mcp_audit.connector import ConnectorError, enumerate_server
+from mcp_guardaudit.connector import ConnectorError, enumerate_server
 
 FIXTURE = Path(__file__).parent / "fixtures" / "echo_server.py"
 
@@ -32,7 +32,7 @@ def test_enumerate_server_lists_tools_and_schemas() -> None:
 
 def test_bad_command_raises_connector_error() -> None:
     with pytest.raises(ConnectorError, match="launch or protocol error"):
-        asyncio.run(enumerate_server("mcp-audit-command-that-does-not-exist"))
+        asyncio.run(enumerate_server("mcp-guardaudit-command-that-does-not-exist"))
 
 
 def test_timeout_raises_connector_error() -> None:

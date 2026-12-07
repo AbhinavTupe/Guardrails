@@ -1,5 +1,5 @@
-from mcp_audit.models import Severity, ToolInfo
-from mcp_audit.rules.poi_003_description_urls import check_description_urls
+from mcp_guardaudit.models import Severity, ToolInfo
+from mcp_guardaudit.rules.poi_003_description_urls import check_description_urls
 
 
 def test_url_near_send_is_high() -> None:

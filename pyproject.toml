@@ -1,28 +1,45 @@
 [project]
-name = "mcp-audit"
+name = "mcp-guardaudit"
 version = "0.1.0"
 description = "A CLI for auditing MCP servers and reporting security risks."
 readme = "README.md"
+license = "MIT"
 authors = [
-    { name = "Abhinav Tupe", email = "abhinavtupe1610@gmail.com" }
+    { name = "Abhinav Tupe" }
 ]
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=2.3.0",
     "typer>=0.29.2",
 ]
+keywords = ["mcp", "security", "audit", "scanner", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+]
+
+[project.urls]
+Homepage = "https://github.com/AbhinavTupe/Guardrails"
+Repository = "https://github.com/AbhinavTupe/Guardrails"
 
 [project.scripts]
-mcp-audit = "mcp_audit.cli:app"
+mcp-guardaudit = "mcp_guardaudit.cli:app"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = "mcp_audit"
+module-name = "mcp_guardaudit"
 module-root = ""
-source-include = ["mcp_audit/report/template.html"]
+source-include = [
+    "mcp_guardaudit/kb/patterns.json",
+    "mcp_guardaudit/report/template.html",
+]
 
 [dependency-groups]
 dev = [

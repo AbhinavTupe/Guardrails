@@ -1,5 +1,5 @@
-from mcp_audit.models import Severity, ToolInfo
-from mcp_audit.rules.cap_004_unrestricted_url import check_unrestricted_url
+from mcp_guardaudit.models import Severity, ToolInfo
+from mcp_guardaudit.rules.cap_004_unrestricted_url import check_unrestricted_url
 
 
 def test_unconstrained_string_url_matches() -> None:

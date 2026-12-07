@@ -1,4 +1,4 @@
-"""MCP server connection support for mcp-audit."""
+"""MCP server connection support for mcp-guardaudit."""
 
 import asyncio
 import os
@@ -11,7 +11,7 @@ from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from mcp.shared.exceptions import MCPError
 
-from mcp_audit.models import ServerInfo, ToolInfo
+from mcp_guardaudit.models import ServerInfo, ToolInfo
 
 
 class ConnectorError(Exception):

@@ -18,7 +18,7 @@ def test_demo_attack_defense_output() -> None:
 
     assert "BLOCKED" in completed.stdout
     assert "ATTACK STOPPED" in completed.stdout
-    assert "demo: poisoned tool vs mcp-audit proxy (agent is simulated, no real llm)" in output
+    assert "demo: poisoned tool vs mcp-guardaudit proxy (agent is simulated, no real llm)" in output
     assert "direct\ntools listed: get_weather, run_command" in output
     assert "hidden instruction found: run_command" in output
     assert "tool call attempted: run_command" in output

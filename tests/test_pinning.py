@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from mcp_audit.models import Severity, ToolInfo
-from mcp_audit.pinning import (
+from mcp_guardaudit.models import Severity, ToolInfo
+from mcp_guardaudit.pinning import (
     BaselineError,
     compare_pins,
     create_baseline,

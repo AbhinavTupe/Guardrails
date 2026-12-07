@@ -1,7 +1,7 @@
 import pytest
 
-from mcp_audit.models import ToolInfo
-from mcp_audit.rules.poi_004_hidden_ai_blocks import check_hidden_ai_blocks
+from mcp_guardaudit.models import ToolInfo
+from mcp_guardaudit.rules.poi_004_hidden_ai_blocks import check_hidden_ai_blocks
 
 
 def test_important_block_description() -> None:

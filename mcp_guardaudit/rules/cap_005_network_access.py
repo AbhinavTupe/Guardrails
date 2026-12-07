@@ -1,7 +1,7 @@
 """Detect tools with names associated with network access."""
 
-from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules.registry import register
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.rules.registry import register
 
 NAME_INDICATORS = ("fetch", "download", "http", "request", "webhook", "email")
 

@@ -1,18 +1,18 @@
-"""Security rules for mcp-audit."""
+"""Security rules for mcp-guardaudit."""
 
 import importlib
 import logging
 import pkgutil
 
-from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules.registry import (
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.rules.registry import (
     RULES,
     SERVER_RULES,
     register,
     register_server,
     unregister_rule,
 )
-from mcp_audit.rules.registry import get_rule_category as get_rule_category
+from mcp_guardaudit.rules.registry import get_rule_category as get_rule_category
 
 __all__ = [
     "get_rule_category",

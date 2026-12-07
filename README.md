@@ -1,13 +1,14 @@
-# mcp-audit
+# mcp-guardaudit
 
 ## 1. What it is
 
-mcp-audit is a local command-line tool that launches an MCP server, enumerates its tools, and checks tool names, descriptions, and parameter schemas for risk signals. It produces text, JSON, or a self-contained HTML report with evidence and suggested fixes.
+mcp-guardaudit is a local command-line tool that launches an MCP server, enumerates its tools, and checks tool names, descriptions, and parameter schemas for risk signals. It produces text, JSON, or a self-contained HTML report with evidence and suggested fixes.
 
 ```sh
+pip install mcp-guardaudit
 pip install -e .
-mcp-audit scan "python testbed/vuln_shell.py"
-mcp-audit scan --html report.html "python testbed/vuln_shell.py"
+mcp-guardaudit scan "python testbed/vuln_shell.py"
+mcp-guardaudit scan --html report.html "python testbed/vuln_shell.py"
 ```
 
 ![Example report on the bundled test server](docs/report-screenshot.png)
@@ -19,7 +20,7 @@ Open `report.html` to view the HTML report.
 The stdio proxy can restrict tool calls while forwarding MCP messages to a local server:
 
 ```sh
-mcp-audit proxy --policy policy.json --audit-log audit.jsonl -- "python testbed/vuln_shell.py"
+mcp-guardaudit proxy --policy policy.json --audit-log audit.jsonl -- "python testbed/vuln_shell.py"
 ```
 
 The policy requires `deny_tools` and optionally accepts `allow_tools` (when set, only listed

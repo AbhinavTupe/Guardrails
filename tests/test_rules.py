@@ -1,5 +1,5 @@
-from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules import (
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.rules import (
     get_rule_category,
     register,
     run_rules,

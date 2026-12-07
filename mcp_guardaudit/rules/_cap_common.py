@@ -3,7 +3,7 @@
 import json
 import re
 
-from mcp_audit.models import ToolInfo
+from mcp_guardaudit.models import ToolInfo
 
 PATH_INDICATORS = {
     "dir",

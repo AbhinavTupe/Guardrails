@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, TypedDict, cast
 
-from mcp_audit.models import Finding
-from mcp_audit.rules.registry import RULES
+from mcp_guardaudit.models import Finding
+from mcp_guardaudit.rules.registry import RULES
 
 MIN_SCORE = 0.05
 

@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-import mcp_audit.cli as cli
-from mcp_audit.cli import app
-from mcp_audit.models import Finding, ToolInfo
+import mcp_guardaudit.cli as cli
+from mcp_guardaudit.cli import app
+from mcp_guardaudit.models import Finding, ToolInfo
 
 runner = CliRunner()
 FIXTURE = Path(__file__).parent / "fixtures" / "echo_server.py"
@@ -39,7 +39,7 @@ def test_scan_json_output_is_valid_json() -> None:
 
 
 def test_scan_connector_error_exits_two_with_one_line() -> None:
-    result = runner.invoke(app, ["scan", "mcp-audit-command-that-does-not-exist"])
+    result = runner.invoke(app, ["scan", "mcp-guardaudit-command-that-does-not-exist"])
 
     assert result.exit_code == 2
     assert len(result.output.strip().splitlines()) == 1

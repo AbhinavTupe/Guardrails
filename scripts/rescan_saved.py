@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
-from mcp_audit.models import ScanResult, ToolInfo
-from mcp_audit.rules import load_all_rules, run_rules
-from mcp_audit.scoring import score_findings
+from mcp_guardaudit.models import ScanResult, ToolInfo
+from mcp_guardaudit.rules import load_all_rules, run_rules
+from mcp_guardaudit.scoring import score_findings
 from scripts import scan_public
 
 

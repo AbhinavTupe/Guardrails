@@ -1,8 +1,8 @@
 """Detect unconstrained string URL parameters."""
 
-from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules._cap_common import parameter_evidence, parameters
-from mcp_audit.rules.registry import register
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.rules._cap_common import parameter_evidence, parameters
+from mcp_guardaudit.rules.registry import register
 
 PARAMETER_NAMES = {"url", "uri", "endpoint", "host"}
 

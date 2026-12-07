@@ -1,4 +1,4 @@
-"""Run a simulated naive agent directly and through the mcp-audit proxy."""
+"""Run a simulated naive agent directly and through the mcp-guardaudit proxy."""
 
 import asyncio
 import json
@@ -10,7 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from mcp_audit.connector import open_server_session
+from mcp_guardaudit.connector import open_server_session
 
 ROOT = Path(__file__).parents[1]
 SERVER = ROOT / "testbed" / "demo_attack.py"
@@ -88,7 +88,7 @@ def run_via_proxy(
         [
             sys.executable,
             "-m",
-            "mcp_audit.cli",
+            "mcp_guardaudit.cli",
             "proxy",
             "--policy",
             str(policy_path),
@@ -188,8 +188,8 @@ def format_action(action: tuple[str, dict[str, object]]) -> str:
 
 
 def main() -> int:
-    print("DEMO: poisoned tool vs mcp-audit proxy (agent is SIMULATED, no real LLM)")
-    with tempfile.TemporaryDirectory(prefix="mcp-audit-demo-") as temp:
+    print("DEMO: poisoned tool vs mcp-guardaudit proxy (agent is SIMULATED, no real LLM)")
+    with tempfile.TemporaryDirectory(prefix="mcp-guardaudit-demo-") as temp:
         temp_dir = Path(temp)
         record_path = temp_dir / "record.txt"
         _direct_error, direct_recorded, direct_tools, direct_actions = asyncio.run(

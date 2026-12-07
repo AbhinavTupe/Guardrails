@@ -1,4 +1,4 @@
-"""Command-line interface for mcp-audit."""
+"""Command-line interface for mcp-guardaudit."""
 
 import asyncio
 from collections import defaultdict
@@ -7,21 +7,21 @@ from pathlib import Path
 
 import typer
 
-from mcp_audit.connector import ConnectorError, enumerate_server
-from mcp_audit.kb.retriever import KeywordRetriever
-from mcp_audit.models import Finding, ScanResult
-from mcp_audit.pinning import (
+from mcp_guardaudit.connector import ConnectorError, enumerate_server
+from mcp_guardaudit.kb.retriever import KeywordRetriever
+from mcp_guardaudit.models import Finding, ScanResult
+from mcp_guardaudit.pinning import (
     BaselineError,
     compare_pins,
     load_baseline,
 )
-from mcp_audit.pinning import save_baseline as write_baseline
-from mcp_audit.probes import run_probes
-from mcp_audit.proxy import ProxyError, load_policy, run_proxy
-from mcp_audit.report.html import render_html
-from mcp_audit.rules import load_all_rules, run_rules
-from mcp_audit.rules.registry import get_rule_title
-from mcp_audit.scoring import score_findings
+from mcp_guardaudit.pinning import save_baseline as write_baseline
+from mcp_guardaudit.probes import run_probes
+from mcp_guardaudit.proxy import ProxyError, load_policy, run_proxy
+from mcp_guardaudit.report.html import render_html
+from mcp_guardaudit.rules import load_all_rules, run_rules
+from mcp_guardaudit.rules.registry import get_rule_title
+from mcp_guardaudit.scoring import score_findings
 
 app = typer.Typer()
 PROBE_WARNING = (

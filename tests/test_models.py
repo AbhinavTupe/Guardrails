@@ -3,7 +3,7 @@ from typing import cast
 
 import pytest
 
-from mcp_audit.models import Finding, ScanResult, Severity, ToolInfo
+from mcp_guardaudit.models import Finding, ScanResult, Severity, ToolInfo
 
 
 def test_model_creation() -> None:

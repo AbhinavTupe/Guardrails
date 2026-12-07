@@ -2,13 +2,13 @@
 
 import re
 
-from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules._poi_common import (
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.rules._poi_common import (
     description_texts,
     evidence_for_range,
     merge_match_contexts,
 )
-from mcp_audit.rules.registry import register
+from mcp_guardaudit.rules.registry import register
 
 TAG_PATTERN = re.compile(
     r"<(?:important|system|assistant|user)\b[^>]*>"

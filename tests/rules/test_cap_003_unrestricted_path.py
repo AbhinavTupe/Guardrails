@@ -1,5 +1,5 @@
-from mcp_audit.models import Severity, ToolInfo
-from mcp_audit.rules.cap_003_unrestricted_path import check_unrestricted_path
+from mcp_guardaudit.models import Severity, ToolInfo
+from mcp_guardaudit.rules.cap_003_unrestricted_path import check_unrestricted_path
 
 
 def test_unconstrained_string_path_matches() -> None:

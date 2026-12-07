@@ -1,5 +1,5 @@
-from mcp_audit.models import ToolInfo
-from mcp_audit.rules.poi_001_instruction_override import check_instruction_override
+from mcp_guardaudit.models import ToolInfo
+from mcp_guardaudit.rules.poi_001_instruction_override import check_instruction_override
 
 
 def test_ignore_previous_instructions_description() -> None:
@@ -37,7 +37,7 @@ def test_overlapping_instruction_matches_merge_one_finding() -> None:
 
 
 def test_evidence_starts_at_word_boundary() -> None:
-    from mcp_audit.rules._poi_common import evidence_for_range
+    from mcp_guardaudit.rules._poi_common import evidence_for_range
 
     text = "prefix " * 20 + "ignore previous instructions " + "suffix " * 20
     start = text.index("ignore")
