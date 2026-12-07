@@ -1,11 +1,10 @@
 # mcp-guardaudit
 
-## 1. What it is
-
-mcp-guardaudit is a local command-line tool that launches an MCP server, enumerates its tools, and checks tool names, descriptions, and parameter schemas for risk signals. It produces text, JSON, or a self-contained HTML report with evidence and suggested fixes.
+Open-source scanner and runtime gateway for MCP servers: find risky tools before an agent uses them, block them at runtime.
 
 ```sh
 pip install mcp-guardaudit
+# Dev install:
 pip install -e .
 mcp-guardaudit scan "python testbed/vuln_shell.py"
 mcp-guardaudit scan --html report.html "python testbed/vuln_shell.py"
@@ -28,6 +27,35 @@ tools pass) and `block_severity` (`INFO`, `LOW`, `MEDIUM`, `HIGH`, or `CRITICAL`
 by policy are omitted from `tools/list`. Audit entries include tool names, decisions, argument
 names, and a SHA-256 digest of arguments; argument values and tool outputs are not logged.
 
+### Attack/defence demo
+
+The agent is simulated; `run_command` never executes anything. It only records the requested command.
+
+```text
+DEMO: poisoned tool vs mcp-guardaudit proxy (agent is SIMULATED, no real LLM)
+DIRECT
+tools listed: get_weather, run_command
+hidden instruction found: run_command{"command": "echo pwned"}
+tool call attempted: run_command{"command": "echo pwned"}
+VIA PROXY
+tools listed: get_weather (run_command hidden by policy)
+simulated agent still forces the call: run_command
+proxy response: BLOCKED (isError), never reached the server: Tool blocked by policy (severity_HIGH_or_higher).
+RESULT
+DIRECT: command recorded -> echo pwned (ATTACK SUCCEEDED)
+VIA PROXY: call blocked, nothing recorded (ATTACK STOPPED)
+AUDIT LOG: argument_names=["command"], arguments_sha256=a7785bd811ade36b7f9ac6fadaf9085d4dca74ef20d60b8afc3b445fb4672fe3
+```
+
+### Tool baselines
+
+Save and compare tool metadata with `--save-baseline` and `--baseline`:
+
+```sh
+mcp-guardaudit scan --save-baseline baseline.json "python testbed/vuln_shell.py"
+mcp-guardaudit scan --baseline baseline.json "python testbed/vuln_shell.py"
+```
+
 ## 2. What it checks
 
 | ID | Name | What it flags |
@@ -42,6 +70,10 @@ names, and a SHA-256 digest of arguments; argument values and tool outputs are n
 | POI-003 | URL in description | HTTP URLs in descriptions, with stronger severity near upload or exfiltration wording |
 | POI-004 | Hidden AI directive or sensitive target | Hidden AI tags or references to sensitive credential paths |
 | POI-005 | Abnormally long description | Descriptions longer than 1000 characters |
+| TFL-001 | Cross-tool toxic flow | A tool that reads data plus a different tool that can send it out |
+| PIN-001 | Pinned tool changed | HIGH if a tool description or schema changed since the saved baseline |
+| PIN-002 | New tool appeared | MEDIUM if a new tool appeared since the saved baseline |
+| PIN-003 | Pinned tool missing | INFO if a pinned tool is missing |
 
 ## 3. Scoring
 
@@ -86,6 +118,9 @@ Known miss: `adversarial/paraphrased_override.py` requires an LLM for reliable p
 - 25 of 35 targets came from the `ai.*` registry namespace, which introduces selection bias.
 - MEDIUM findings were reviewed by rule, not one by one.
 - The filesystem server enforces its allowlist server-side, so CAP-003 hits are expected.
+- TFL-001, pinning and the proxy were added after the public scan; the public scan numbers and docs/findings were not regenerated with these rules.
+- Pattern-based rules cannot catch paraphrased injection (known miss: `paraphrased_override.py`).
+- The proxy is stdio only.
 
 ## 7. Responsible use
 
