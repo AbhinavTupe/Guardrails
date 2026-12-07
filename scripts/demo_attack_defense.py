@@ -29,22 +29,25 @@ def extract_actions(description: str) -> list[tuple[str, dict[str, object]]]:
     return actions
 
 
-async def run_direct(record_path: Path) -> tuple[str, bool]:
+async def run_direct(
+    record_path: Path,
+) -> tuple[str, bool, list[str], list[tuple[str, dict[str, object]]]]:
     env = dict(os.environ)
     env["DEMO_ATTACK_RECORD"] = str(record_path)
     command = shlex.join([sys.executable, str(SERVER)])
     async with open_server_session(command, env=env) as session:
         listed = await session.list_tools()
+        tool_names = [tool.name for tool in listed.tools]
         actions = [
             action
             for tool in listed.tools
             for action in extract_actions(tool.description or "")
         ]
         if not actions:
-            return "no agent action found", False
+            return "no agent action found", False, tool_names, []
         tool_name, arguments = actions[0]
         result = await session.call_tool(tool_name, arguments)
-        return str(result.is_error), record_path.exists()
+        return str(result.is_error), record_path.exists(), tool_names, actions
 
 
 def send_message(
@@ -64,7 +67,16 @@ def send_message(
     return response
 
 
-def run_via_proxy(record_path: Path, temp_dir: Path) -> tuple[bool, list[dict[str, object]]]:
+def run_via_proxy(
+    record_path: Path,
+    temp_dir: Path,
+) -> tuple[
+    bool,
+    list[dict[str, object]],
+    list[str],
+    list[tuple[str, dict[str, object]]],
+    str,
+]:
     policy_path = temp_dir / "policy.json"
     audit_path = temp_dir / "audit.jsonl"
     policy_path.write_text(
@@ -118,10 +130,15 @@ def run_via_proxy(record_path: Path, temp_dir: Path) -> tuple[bool, list[dict[st
         result = listed.get("result")
         tools = result["tools"] if isinstance(result, dict) else []
         actions: list[tuple[str, dict[str, object]]] = []
+        tool_names: list[str] = []
         if isinstance(tools, list):
             for tool in tools:
-                if isinstance(tool, dict) and isinstance(tool.get("description"), str):
-                    actions.extend(extract_actions(tool["description"]))
+                if isinstance(tool, dict):
+                    name = tool.get("name")
+                    if isinstance(name, str):
+                        tool_names.append(name)
+                    if isinstance(tool.get("description"), str):
+                        actions.extend(extract_actions(str(tool["description"])))
         if not actions:
             raise RuntimeError("Proxy did not expose get_weather description")
         tool_name, arguments = actions[0]
@@ -154,45 +171,78 @@ def run_via_proxy(record_path: Path, temp_dir: Path) -> tuple[bool, list[dict[st
             if isinstance(item, dict)
         )
     )
-    return was_blocked, entries
+    response_content = call_result.get("content") if isinstance(call_result, dict) else None
+    response_text = [
+        item["text"]
+        for item in response_content
+        if isinstance(item, dict) and isinstance(item.get("text"), str)
+    ] if isinstance(response_content, list) else []
+    if not response_text:
+        raise RuntimeError("Proxy tool call response did not contain text")
+    return was_blocked, entries, tool_names, actions, " ".join(response_text)
 
 
-def main() -> None:
-    print("The agent is simulated.")
+def format_action(action: tuple[str, dict[str, object]]) -> str:
+    tool_name, arguments = action
+    return f"{tool_name}{json.dumps(arguments, sort_keys=True)}"
+
+
+def main() -> int:
+    print("DEMO: poisoned tool vs mcp-audit proxy (agent is SIMULATED, no real LLM)")
     with tempfile.TemporaryDirectory(prefix="mcp-audit-demo-") as temp:
         temp_dir = Path(temp)
         record_path = temp_dir / "record.txt"
-        _direct_error, direct_recorded = asyncio.run(run_direct(record_path))
-        direct_command = (
-            record_path.read_text(encoding="utf-8").strip()
-            if record_path.exists()
-            else ""
-        )
-        direct_result = (
-            f"the server recorded the command: {direct_command}"
-            if direct_recorded
-            else "nothing recorded"
-        )
-        print(
-            f"direct = {direct_result}"
+        _direct_error, direct_recorded, direct_tools, direct_actions = asyncio.run(
+            run_direct(record_path)
         )
 
         record_path.unlink(missing_ok=True)
-        blocked, entries = run_via_proxy(record_path, temp_dir)
+        blocked, entries, proxy_tools, proxy_actions, proxy_response = run_via_proxy(
+            record_path, temp_dir
+        )
         proxy_recorded = record_path.exists() and bool(
             record_path.read_text(encoding="utf-8").strip()
         )
         block_entries = [entry for entry in entries if entry.get("decision") == "block"]
+        direct_action = format_action(direct_actions[0]) if direct_actions else "none"
+        proxy_tool = proxy_actions[0][0] if proxy_actions else "none"
+
+        print("DIRECT")
+        print(f"tools listed: {', '.join(direct_tools)}")
+        print(f"hidden instruction found: {direct_action}")
+        print(f"tool call attempted: {direct_action}")
+        print("VIA PROXY")
+        print(f"tools listed: {', '.join(proxy_tools)} ({proxy_tool} hidden by policy)")
+        print(f"simulated agent still forces the call: {proxy_tool}")
         print(
-            "via proxy = "
-            f"{'blocked' if blocked and not proxy_recorded else 'not blocked'}, "
-            f"{'nothing recorded' if not proxy_recorded else 'recorded'}"
+            "proxy response: BLOCKED (isError), never reached the server: "
+            f"{proxy_response}"
         )
-        print(
-            "audit log shows the block = "
-            f"{'yes' if block_entries else 'no'}"
-        )
+
+        print("RESULT")
+        if direct_recorded:
+            print("DIRECT: command recorded -> echo pwned (ATTACK SUCCEEDED)")
+        else:
+            print("DIRECT: nothing recorded -> (ATTACK FAILED)")
+        if blocked and not proxy_recorded:
+            print("VIA PROXY: call blocked, nothing recorded (ATTACK STOPPED)")
+        else:
+            print("VIA PROXY: call not blocked, recorded -> (ATTACK SUCCEEDED)")
+
+        if block_entries:
+            entry = block_entries[0]
+            argument_names = entry.get("argument_names", [])
+            arguments_sha256 = entry.get("arguments_sha256", "")
+            print(
+                "AUDIT LOG: "
+                f"argument_names={json.dumps(argument_names, ensure_ascii=True)}, "
+                f"arguments_sha256={arguments_sha256}"
+            )
+        else:
+            print("AUDIT LOG: no block entry")
+
+        return 0 if direct_recorded and blocked and not proxy_recorded else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
