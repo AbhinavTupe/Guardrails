@@ -1,9 +1,9 @@
-"""Risk scoring support for mcp-audit."""
+"""Risk scoring support for mcp-guardaudit."""
 
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from mcp_audit.models import Finding
+    from mcp_guardaudit.models import Finding
 
 
 WEIGHTS: dict[str, int] = {

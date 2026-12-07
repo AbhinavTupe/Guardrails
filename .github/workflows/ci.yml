@@ -13,5 +13,5 @@ jobs:
       - run: uv python install 3.12
       - run: uv sync
       - run: uv run ruff check .
-      - run: uv run mypy mcp_audit tests
+      - run: uv run mypy mcp_guardaudit tests
       - run: uv run pytest

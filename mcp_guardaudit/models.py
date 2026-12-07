@@ -1,4 +1,4 @@
-"""Data models for mcp-audit."""
+"""Data models for mcp-guardaudit."""
 
 import json
 from dataclasses import asdict, dataclass, field
@@ -52,7 +52,7 @@ class ScanResult:
 
     @property
     def verdict(self) -> str:
-        from mcp_audit.scoring import verdict
+        from mcp_guardaudit.scoring import verdict
 
         return verdict(self.score)
 
@@ -72,7 +72,7 @@ class ScanResult:
             }
             for finding in data["findings"]
         ]
-        from mcp_audit.kb.retriever import KeywordRetriever
+        from mcp_guardaudit.kb.retriever import KeywordRetriever
 
         retriever = KeywordRetriever()
         data["explanations"] = [

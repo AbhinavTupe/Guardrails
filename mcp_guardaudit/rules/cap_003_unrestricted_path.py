@@ -2,12 +2,12 @@
 
 import re
 
-from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules._cap_common import (
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.rules._cap_common import (
     parameter_evidence,
     parameters,
 )
-from mcp_audit.rules.registry import register
+from mcp_guardaudit.rules.registry import register
 
 _EXCLUDED_SUFFIXES = {"at", "count", "date", "id", "ids", "key"}
 _PATH_NAME_PARTS = {

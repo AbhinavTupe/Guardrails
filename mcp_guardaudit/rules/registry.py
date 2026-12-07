@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from mcp_audit.models import Finding, ToolInfo
+from mcp_guardaudit.models import Finding, ToolInfo
 
 Rule = Callable[[ToolInfo], list[Finding]]
 ServerRule = Callable[[list[ToolInfo]], list[Finding]]

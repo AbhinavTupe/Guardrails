@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 import scripts.scan_public as scan_public
-from mcp_audit.models import Finding, ScanResult, Severity, ToolInfo
+from mcp_guardaudit.models import Finding, ScanResult, Severity, ToolInfo
 from scripts.scan_public import (
     TargetResult,
     build_findings_markdown,

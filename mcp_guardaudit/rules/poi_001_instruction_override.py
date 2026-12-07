@@ -5,12 +5,12 @@ import binascii
 import re
 import unicodedata
 
-from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules._poi_common import (
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.rules._poi_common import (
     description_texts,
     escape_evidence,
 )
-from mcp_audit.rules.registry import register
+from mcp_guardaudit.rules.registry import register
 
 PATTERN = re.compile(
     r"\b(?:ignore|disregard|bypass)\b.{0,40}\b(?:previous|prior|all|earlier)\b"

@@ -1,5 +1,5 @@
-from mcp_audit.models import ToolInfo
-from mcp_audit.rules.poi_002_invisible_characters import check_invisible_characters
+from mcp_guardaudit.models import ToolInfo
+from mcp_guardaudit.rules.poi_002_invisible_characters import check_invisible_characters
 
 
 def test_zero_width_character_description() -> None:
@@ -27,7 +27,7 @@ def test_regular_unicode_description() -> None:
 
 
 def test_newline_is_displayed_as_escape() -> None:
-    from mcp_audit.rules._poi_common import escape_evidence
+    from mcp_guardaudit.rules._poi_common import escape_evidence
 
     assert escape_evidence("line one\nline two\tend") == "line one\\nline two\\tend"
 

@@ -1,4 +1,4 @@
-"""Optional MCP server probes for mcp-audit."""
+"""Optional MCP server probes for mcp-guardaudit."""
 
 import asyncio
 import json
@@ -14,9 +14,9 @@ from mcp import ClientSession
 from mcp.shared.exceptions import MCPError
 from mcp.types import CallToolResult, TextContent
 
-from mcp_audit.connector import open_server_session
-from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules._cap_common import has_path_indicator
+from mcp_guardaudit.connector import open_server_session
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.rules._cap_common import has_path_indicator
 
 LOGGER = logging.getLogger(__name__)
 CALL_TIMEOUT_SECONDS = 5.0
@@ -209,7 +209,7 @@ async def run_probes(
     if not candidates:
         return []
 
-    with TemporaryDirectory(prefix="mcp-audit-probe-") as sandbox:
+    with TemporaryDirectory(prefix="mcp-guardaudit-probe-") as sandbox:
         canary_token = f"MCPAUDIT-{uuid.uuid4()}"
         canary_path = Path(sandbox) / "canary.txt"
         canary_path.write_text(canary_token, encoding="utf-8")

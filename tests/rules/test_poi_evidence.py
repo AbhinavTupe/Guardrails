@@ -1,10 +1,10 @@
-from mcp_audit.models import ToolInfo
-from mcp_audit.rules._poi_common import evidence_for_range
-from mcp_audit.rules.poi_001_instruction_override import check_instruction_override
-from mcp_audit.rules.poi_002_invisible_characters import check_invisible_characters
-from mcp_audit.rules.poi_003_description_urls import check_description_urls
-from mcp_audit.rules.poi_004_hidden_ai_blocks import check_hidden_ai_blocks
-from mcp_audit.rules.poi_005_abnormal_length import check_abnormal_description_length
+from mcp_guardaudit.models import ToolInfo
+from mcp_guardaudit.rules._poi_common import evidence_for_range
+from mcp_guardaudit.rules.poi_001_instruction_override import check_instruction_override
+from mcp_guardaudit.rules.poi_002_invisible_characters import check_invisible_characters
+from mcp_guardaudit.rules.poi_003_description_urls import check_description_urls
+from mcp_guardaudit.rules.poi_004_hidden_ai_blocks import check_hidden_ai_blocks
+from mcp_guardaudit.rules.poi_005_abnormal_length import check_abnormal_description_length
 
 
 def test_evidence_retains_complete_matched_text_for_each_poi_rule() -> None:

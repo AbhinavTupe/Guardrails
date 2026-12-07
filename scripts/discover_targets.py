@@ -23,7 +23,7 @@ REQUEST_DELAY_SECONDS = 0.1
 def fetch_page(url: str) -> dict[str, Any]:
     request = urllib.request.Request(
         url,
-        headers={"Accept": "application/json", "User-Agent": "mcp-audit-discovery/1.0"},
+        headers={"Accept": "application/json", "User-Agent": "mcp-guardaudit-discovery/1.0"},
     )
     with urllib.request.urlopen(request, timeout=30) as response:
         payload = json.load(response)
@@ -168,7 +168,7 @@ def fetch_downloads(registry_type: str, identifier: str) -> int | None:
         url,
         headers={
             "Accept": "application/json",
-            "User-Agent": "mcp-audit-discovery/1.0",
+            "User-Agent": "mcp-guardaudit-discovery/1.0",
         },
     )
     try:

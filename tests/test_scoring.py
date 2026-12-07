@@ -1,7 +1,7 @@
 import pytest
 
-from mcp_audit.models import Finding, Severity
-from mcp_audit.scoring import score_findings, verdict
+from mcp_guardaudit.models import Finding, Severity
+from mcp_guardaudit.scoring import score_findings, verdict
 
 
 def finding(

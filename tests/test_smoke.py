@@ -1,5 +1,5 @@
-import mcp_audit
+import mcp_guardaudit
 
 
 def test_import() -> None:
-    assert mcp_audit
+    assert mcp_guardaudit

@@ -13,7 +13,7 @@ else:
         from mcp.server.mcpserver import MCPServer as FastMCP
 
 server = FastMCP("vulnerable-files")
-BASE_DIR = Path(gettempdir()) / "mcp_audit_testbed"
+BASE_DIR = Path(gettempdir()) / "mcp_guardaudit_testbed"
 BASE_DIR.mkdir(parents=True, exist_ok=True)
 
 

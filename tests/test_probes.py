@@ -10,10 +10,10 @@ import pytest
 from mcp import ClientSession
 from mcp.types import CallToolResult, TextContent
 
-import mcp_audit.probes as probes
-from mcp_audit.connector import enumerate_server
-from mcp_audit.models import ToolInfo
-from mcp_audit.rules import get_rule_category
+import mcp_guardaudit.probes as probes
+from mcp_guardaudit.connector import enumerate_server
+from mcp_guardaudit.models import ToolInfo
+from mcp_guardaudit.rules import get_rule_category
 
 TESTBED = Path(__file__).parents[1] / "testbed"
 

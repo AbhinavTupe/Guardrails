@@ -2,12 +2,12 @@ import json
 from pathlib import Path
 from typing import cast
 
-from mcp_audit.kb.retriever import KeywordRetriever
-from mcp_audit.models import Finding, Severity
-from mcp_audit.rules import load_all_rules
-from mcp_audit.rules.registry import RULES, SERVER_RULES
+from mcp_guardaudit.kb.retriever import KeywordRetriever
+from mcp_guardaudit.models import Finding, Severity
+from mcp_guardaudit.rules import load_all_rules
+from mcp_guardaudit.rules.registry import RULES, SERVER_RULES
 
-PATTERNS_PATH = Path(__file__).parents[1] / "mcp_audit" / "kb" / "patterns.json"
+PATTERNS_PATH = Path(__file__).parents[1] / "mcp_guardaudit" / "kb" / "patterns.json"
 REQUIRED_FIELDS = {
     "id",
     "title",

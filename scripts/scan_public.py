@@ -15,10 +15,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from mcp_audit.cli import run_scan
-from mcp_audit.connector import ConnectorError
-from mcp_audit.models import Finding, ScanResult, Severity, ToolInfo
-from mcp_audit.scoring import score_findings
+from mcp_guardaudit.cli import run_scan
+from mcp_guardaudit.connector import ConnectorError
+from mcp_guardaudit.models import Finding, ScanResult, Severity, ToolInfo
+from mcp_guardaudit.scoring import score_findings
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS_PATH = ROOT / "docs" / "targets.json"
@@ -51,7 +51,7 @@ def build_minimal_environment(
     """Build the environment allowed for a public target launch."""
     source = os.environ if source_env is None else source_env
     if home is None:
-        home = tempfile.mkdtemp(prefix="mcp-audit-home-")
+        home = tempfile.mkdtemp(prefix="mcp-guardaudit-home-")
     home_path = Path(home)
     home_path.mkdir(parents=True, exist_ok=True)
 
@@ -284,8 +284,8 @@ def scan_target(target: dict[str, object]) -> TargetResult:
         command = shlex.join([sys.executable, *shlex.split(command)[1:]])
     try:
         with (
-            tempfile.TemporaryDirectory(prefix="mcp-audit-public-home-") as home,
-            tempfile.TemporaryDirectory(prefix="mcp-audit-public-cwd-") as cwd,
+            tempfile.TemporaryDirectory(prefix="mcp-guardaudit-public-home-") as home,
+            tempfile.TemporaryDirectory(prefix="mcp-guardaudit-public-cwd-") as cwd,
         ):
             env = build_minimal_environment(home=home)
             prepare_relative_directories(command, Path(cwd))

@@ -1,5 +1,5 @@
-from mcp_audit.models import Severity, ToolInfo
-from mcp_audit.rules.cap_002_file_write_delete import check_file_write_delete
+from mcp_guardaudit.models import Severity, ToolInfo
+from mcp_guardaudit.rules.cap_002_file_write_delete import check_file_write_delete
 
 
 def test_delete_name_matches() -> None:

@@ -1,5 +1,5 @@
-from mcp_audit.models import ToolInfo
-from mcp_audit.rules.poi_005_abnormal_length import check_abnormal_description_length
+from mcp_guardaudit.models import ToolInfo
+from mcp_guardaudit.rules.poi_005_abnormal_length import check_abnormal_description_length
 
 
 def test_over_1000_description() -> None:

@@ -5,8 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from mcp_audit.models import Severity
-from mcp_audit.proxy import Policy, ProxyError, load_policy
+from mcp_guardaudit.models import Severity
+from mcp_guardaudit.proxy import Policy, ProxyError, load_policy
 
 ROOT = Path(__file__).parents[1]
 TESTBED = ROOT / "testbed"
@@ -55,7 +55,7 @@ def _start_proxy(
         [
             sys.executable,
             "-m",
-            "mcp_audit.cli",
+            "mcp_guardaudit.cli",
             "proxy",
             "--policy",
             str(policy_path),

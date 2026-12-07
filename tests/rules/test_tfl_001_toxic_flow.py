@@ -1,5 +1,5 @@
-from mcp_audit.models import Finding, Severity, ToolInfo
-from mcp_audit.rules import get_rule_category, load_all_rules, run_rules
+from mcp_guardaudit.models import Finding, Severity, ToolInfo
+from mcp_guardaudit.rules import get_rule_category, load_all_rules, run_rules
 
 
 def _findings(tools: list[ToolInfo]) -> list[Finding]:

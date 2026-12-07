@@ -7,9 +7,9 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from mcp_audit.cli import app
-from mcp_audit.models import ScanResult, ToolInfo
-from mcp_audit.report.html import render_html
+from mcp_guardaudit.cli import app
+from mcp_guardaudit.models import ScanResult, ToolInfo
+from mcp_guardaudit.report.html import render_html
 
 runner = CliRunner()
 ROOT = Path(__file__).parents[1]
@@ -67,7 +67,7 @@ def test_script_closing_text_is_escaped_in_embedded_json() -> None:
 
 
 def test_report_template_has_no_external_script_or_style_urls() -> None:
-    template = (ROOT / "mcp_audit" / "report" / "template.html").read_text(
+    template = (ROOT / "mcp_guardaudit" / "report" / "template.html").read_text(
         encoding="utf-8"
     )
 

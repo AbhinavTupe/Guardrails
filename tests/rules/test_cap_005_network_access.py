@@ -1,5 +1,5 @@
-from mcp_audit.models import Severity, ToolInfo
-from mcp_audit.rules.cap_005_network_access import check_network_access
+from mcp_guardaudit.models import Severity, ToolInfo
+from mcp_guardaudit.rules.cap_005_network_access import check_network_access
 
 
 def test_fetch_name_matches() -> None:

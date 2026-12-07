@@ -110,7 +110,7 @@ Only findings with severity `MEDIUM`, `HIGH`, or `CRITICAL` are counted.
 
 ## Method
 
-For each file in `testbed/expected.json`, `testbed/expected_adversarial.json`, `testbed/expected_unseen.json`, and `testbed/expected_regression.json`, mcp-audit launches each server and applies the same static rule path used by the CLI, then runs the CLI probe path with `--probe`. Finding rule IDs are mapped to the existing categories, plus category presence is evaluated per server.
+For each file in `testbed/expected.json`, `testbed/expected_adversarial.json`, `testbed/expected_unseen.json`, and `testbed/expected_regression.json`, mcp-guardaudit launches each server and applies the same static rule path used by the CLI, then runs the CLI probe path with `--probe`. Finding rule IDs are mapped to the existing categories, plus category presence is evaluated per server.
 
 TP means a category is both expected and detected, FP means it is detected but not expected, and FN means it is expected but not detected.
 

@@ -2,14 +2,14 @@
 
 from importlib.resources import files
 
-from mcp_audit.models import ScanResult
+from mcp_guardaudit.models import ScanResult
 
 DATA_PLACEHOLDER = "<!-- SCAN_DATA -->"
 
 
 def render_html(result: ScanResult) -> str:
     """Render a scan result into the packaged single-file report template."""
-    template = files("mcp_audit.report").joinpath("template.html").read_text(
+    template = files("mcp_guardaudit.report").joinpath("template.html").read_text(
         encoding="utf-8"
     )
     if template.count(DATA_PLACEHOLDER) != 1:
