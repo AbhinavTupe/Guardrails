@@ -18,6 +18,20 @@ class ConnectorError(Exception):
     """Raised when an MCP server cannot be enumerated."""
 
 
+def split_server_command(command: str) -> list[str]:
+    """Split a server command for the current operating system."""
+    posix = os.name != "nt"
+    parts = shlex.split(command, posix=posix)
+    return [
+        (
+            part[1:-1]
+            if len(part) >= 2 and part[0] == part[-1] and part[0] in {"'", '"'}
+            else part
+        )
+        for part in parts
+    ]
+
+
 @asynccontextmanager
 async def open_server_session(
     command: str,
@@ -27,7 +41,7 @@ async def open_server_session(
 ) -> AsyncIterator[ClientSession]:
     """Launch a server command over stdio and yield its initialized session."""
     try:
-        parts = shlex.split(command)
+        parts = split_server_command(command)
     except ValueError as exc:
         raise ConnectorError(f"Invalid server command: {exc}") from exc
     if not parts:

@@ -3,7 +3,6 @@
 import hashlib
 import json
 import queue
-import shlex
 import subprocess
 import sys
 import threading
@@ -12,6 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO, TextIO
 
+from mcp_guardaudit.connector import split_server_command
 from mcp_guardaudit.models import Finding, Severity, ToolInfo
 from mcp_guardaudit.rules import load_all_rules, run_rules
 
@@ -185,7 +185,7 @@ def run_proxy(
 ) -> None:
     """Run a line-oriented JSON-RPC proxy to a child server process."""
     try:
-        parts = shlex.split(command)
+        parts = split_server_command(command)
     except ValueError as exc:
         raise ProxyError(f"Invalid server command: {exc}") from exc
     if not parts:
