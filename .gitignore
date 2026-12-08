@@ -18,3 +18,5 @@ node_modules/
 web/node_modules/
 web/dist/
 web/build/
+
+PyPI-Recovery-Codes*.txt

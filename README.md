@@ -1,14 +1,20 @@
 # mcp-guardaudit
 
+[![CI](https://github.com/AbhinavTupe/Guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/AbhinavTupe/Guardrails/actions/workflows/ci.yml)
+
 Open-source scanner and runtime gateway for MCP servers: find risky tools before an agent uses them, block them at runtime.
 
 ```sh
-pip install mcp-guardaudit
+pip install git+https://github.com/AbhinavTupe/Guardrails.git
 # Dev install:
+git clone https://github.com/AbhinavTupe/Guardrails.git
+cd Guardrails
 pip install -e .
 mcp-guardaudit scan "python testbed/vuln_shell.py"
 mcp-guardaudit scan --html report.html "python testbed/vuln_shell.py"
 ```
+
+**Windows note:** If `mcp-guardaudit` is not found, add your Python Scripts folder to `PATH`, or run `python -m mcp_guardaudit.cli`.
 
 ![Example report on the bundled test server](docs/report-screenshot.png)
 
@@ -50,6 +56,7 @@ AUDIT LOG: argument_names=["command"], arguments_sha256=a7785bd811ade36b7f9ac6fa
 ### Tool baselines
 
 Save and compare tool metadata with `--save-baseline` and `--baseline`:
+A changed tool description or schema is reported as PIN-001 (HIGH).
 
 ```sh
 mcp-guardaudit scan --save-baseline baseline.json "python testbed/vuln_shell.py"
